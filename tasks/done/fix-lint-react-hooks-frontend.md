@@ -24,7 +24,7 @@ Una compañera avisó en una reunión que había que revisar "errores en el fron
 
 ## Entregables
 
-PR en `colflux/frontend`: (completar link tras abrir el PR).
+PR en `colflux/frontend`: https://github.com/colflux/frontend/pull/58
 
 ## Referencias
 
