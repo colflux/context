@@ -1,0 +1,15 @@
+GHG File: /home/licor/node-windmill/internal/model/runs/52957/eddypro/raw_files/2026-06-01T020000_AIU-2331.ghg
+Sonic type: wmpro Sonic SN: W210608 Sonic Filter: runavg
+Analyzer model:    LI-7200 Enclosed CO2/H2O Analyzer
+Time range:                 1780297200 TO          1780298999
+UTC time range:    2026-06-01 07:00:00 TO 2026-06-01 07:29:59
+Local time range:  2026-06-01 02:00:00 TO 2026-06-01 02:29:59
+Period (nsecs):    100000000
+Reading sonic file: /home/licor/device/1780295400.wmpro.W210608
+Reading sonic file: /home/licor/device/1780297200.wmpro.W210608
+Reading sonic file: /home/licor/device/1780299000.wmpro.W210608
+Sonic frequency:                     32.0188
+Number of sonic data points:         58265
+Number of interpolated data points:  18000
+Number of missing data points:       0
+Percentage missing data points:      0 %

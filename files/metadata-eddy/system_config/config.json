@@ -1,0 +1,1 @@
+{"uarts": [{"serial_number": "W210608", "state": "active", "config": "M1,U1,O2,L1,P9,B5,H1,NQ,E1,T1,S1,C2,A3,I1,J2,V1,X1,G0,K50,", "output_rate": "32", "software_version": "2329-701-01", "port": "1", "sonic_type": "wmpro", "device": "wmpro", "signal_processing": "RETRY 0, INSTANT 1, CALIB 1", "instrument": "WindMaster Pro 32Hz (SS) Gill Instruments Ltd"}]}
