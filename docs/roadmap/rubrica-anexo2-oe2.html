@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Rúbrica Anexo 2 (OE2 — Plataforma Colflux) vs. estado actual</title>
+<style>
+  body { font-family: -apple-system, Helvetica, Arial, sans-serif; max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem; color: #1a1a1a; line-height: 1.5; }
+  h1 { font-size: 1.5rem; }
+  h2 { margin-top: 2.5rem; border-bottom: 2px solid #333; padding-bottom: .3rem; }
+  h3 { margin-top: 1.8rem; color: #2c3e50; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0 2rem; font-size: 0.88rem; }
+  th, td { border: 1px solid #ccc; padding: 0.5rem 0.6rem; vertical-align: top; text-align: left; }
+  th { background: #2c3e50; color: white; position: sticky; top: 0; }
+  tr:nth-child(even) { background: #f7f7f7; }
+  .ok { background: #d4edda !important; }
+  .parcial { background: #fff3cd !important; }
+  .falta { background: #f8d7da !important; }
+  .nota { background: #e2e3e5 !important; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; }
+  .b-ok { background: #28a745; color: white; }
+  .b-parcial { background: #ffc107; color: #333; }
+  .b-falta { background: #dc3545; color: white; }
+  .b-nota { background: #6c757d; color: white; }
+  .prioridad-alta { color: #c0392b; font-weight: 700; }
+  .prioridad-media { color: #d68910; font-weight: 700; }
+  .prioridad-baja { color: #27ae60; font-weight: 700; }
+  code { background: #eee; padding: 1px 5px; border-radius: 3px; font-size: 0.85em; }
+  .fuente { font-size: 0.8rem; color: #666; }
+  .leyenda { display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 1rem 0; font-size: 0.85rem; }
+  .plan-mes { border: 1px solid #ddd; border-radius: 8px; padding: 1rem 1.2rem; margin-bottom: 1.2rem; background: #fafafa; }
+  .plan-mes h4 { margin-top: 0; }
+  ul.compact li { margin-bottom: 0.3rem; }
+</style>
+</head>
+<body>
+
+<h1>Rúbrica: Anexo 2 (Documento Técnico V7, 10-mar-2025) — OE2 / Paquete de trabajo 2 "Desarrollo tecnológico plataforma Colflux" vs. estado actual del equipo de plataforma</h1>
+
+<p class="fuente">
+Fuente del requisito: <code>files/Anexo 2. Documento Tecnico_V7_10marzo2025.docx</code>, sección
+"Paquete de trabajo 2. Desarrollo tecnológico plataforma Colflux" (Actividades 2.1 a 2.4).<br>
+Fuente del estado actual: <code>docs/roadmap/roadmap-3-6-12-meses.md</code>, <code>tasks/{done,inprogress,blocked,backlog}/</code> y lectura directa de <code>backend/</code>, <code>ia-functions/</code> al 2026-12-20.
+</p>
+
+<div class="leyenda">
+  <span><span class="badge b-ok">HECHO</span> entregado y en producción</span>
+  <span><span class="badge b-parcial">PARCIAL</span> existe una base pero no cumple el requisito completo</span>
+  <span><span class="badge b-falta">FALTA</span> no iniciado</span>
+  <span><span class="badge b-nota">NO-TECH</span> requisito administrativo/legal, no es trabajo de desarrollo</span>
+</div>
+
+<h2>Actividad 2.1 — Estructuración de una base de datos para la gestión de la información</h2>
+<p><em>Entregables exigidos: (1) documento metodológico de construcción de la BD + código, (2) base de datos accesible con QA/QC aceptable. Responsables: PUJ, IDEAM, UDENAR.</em></p>
+
+<table>
+<tr><th>Requisito del Anexo 2</th><th>Estado</th><th>Evidencia / brecha</th><th>Prioridad</th></tr>
+
+<tr class="parcial">
+<td>Documento que describe estrategias, procesos y metodologías de construcción de la BD, con ayudas visuales y el código usado</td>
+<td><span class="badge b-parcial">PARCIAL</span></td>
+<td>Existen piezas sueltas (<code>docs/arquitectura/modelo-datos.md</code>, <code>modelo-datos-torre-ec.md</code>, <code>diagrama-c4.md</code>, plantillas de metadato por tipo de dato) pero no un documento único "metodología de construcción de BD" que sea el entregable formal exigido por el anexo.</td>
+<td class="prioridad-alta">Alta</td>
+</tr>
+
+<tr class="parcial">
+<td>Base de datos en formato accesible, con mecanismos de QA/QC claros</td>
+<td><span class="badge b-parcial">PARCIAL</span></td>
+<td>BD productiva operando en AWS RDS ([[db-aws]]), ETL de carga/descarga funcionando ([[etl-datos-a-frontend]]). Falta el QA/QC formal: el anexo exige <strong>pruebas mensuales desde el mes 4</strong> con 15 criterios específicos (existencia de campos, nomenclatura, validación de obligatorios, reglas por tipo de campo, acciones CRUD, tamaño de archivos, etc.) — hoy no hay un checklist ni proceso recurrente que cubra esa lista punto por punto.</td>
+<td class="prioridad-alta">Alta</td>
+</tr>
+
+<tr class="ok">
+<td>Módulos de datos: biomasa aérea/subterránea, dinámica de raíces, flujos GEI (cámaras y torres de covarianza), factores de emisión, monitoreo comunitario, repositorio final integrado por ubicación geográfica</td>
+<td><span class="badge b-parcial">PARCIAL</span></td>
+<td>Biomasa, COS, MOM y flujos CO2 (cámaras/torres) ya modelados y con plantilla de metadato (<code>plantilla-metadato-dato-*.md</code>, mayoría en <code>done/</code>). <strong>Monitoreo comunitario como fuente de datos propia no está confirmado en el modelo de datos.</strong> El "repositorio final" (distribución geográfica + incertidumbre + flujos) existe parcialmente vía mapa+tabla pero no como capa consolidada única.</td>
+<td class="prioridad-media">Media</td>
+</tr>
+
+<tr class="falta">
+<td>Infraestructura cloud con ETL automatizado, cifrado en tránsito/reposo, RBAC, backups periódicos y auditoría de cambios</td>
+<td><span class="badge b-falta">FALTA</span></td>
+<td>No hay <code>permission_classes</code> reales endureciendas — hoy la API puede mutar datos sin autenticación real ([[seguridad-api-backend]], marcado como crítico en el roadmap 0-3 meses). RBAC completo (matriz de ~18 actores) está en el bucket 6-12 meses. No hay evidencia de auditoría automática de cambios en BD.</td>
+<td class="prioridad-alta">Alta</td>
+</tr>
+
+<tr class="ok">
+<td>Dashboard interactivo con filtros, series temporales, mapas y descarga en CSV/JSON</td>
+<td><span class="badge b-ok">HECHO</span> (con pendientes menores)</td>
+<td>Módulo de gráficas en producción ([[reportes-modulo-graficas]]), geoportal base ([[home-mapa-interactivo-ecosistemas-home]]). Pendiente: validar 3 puntos con el ecólogo (cobertura por sitio, carbono por taxón, unidades de flujos). <strong>Descarga en GeoTIFF no existe</strong> (solo Excel/CSV vía ETL).</td>
+<td class="prioridad-baja">Baja (validación) / Media (GeoTIFF)</td>
+</tr>
+
+<tr class="parcial">
+<td>Wiki de proyecto (metodología, instrumentación, gobernanza, participación comunitaria, multimedia)</td>
+<td><span class="badge b-parcial">PARCIAL</span></td>
+<td>Manual de usuario y guardado de links de noticias ya resueltos ([[wiki-manual-usuario]], [[wiki-guardar-links-noticias-colflux]], ambos en <code>done/</code>). <strong>Falta el contenido de gobernanza/participación comunitaria y la documentación de instrumentación de campo</strong> (ceptómetros, analizadores de gases de la Actividad 2.4) que el anexo pide explícitamente que viva en el wiki.</td>
+<td class="prioridad-media">Media</td>
+</tr>
+
+</table>
+
+<h2>Actividad 2.2 — Creación de un prototipo de la plataforma Colflux</h2>
+<p><em>Entregables exigidos: (1) documento técnico de integración BD+dashboard, (2) plataforma con dashboard entregada en el nivel TLR indicado. Clasificado como "Transferencia de conocimiento y tecnología" (requisitos sectoriales CTeI). Responsables: PUJ, IDEAM, UDENAR.</em></p>
+
+<table>
+<tr><th>Requisito del Anexo 2</th><th>Estado</th><th>Evidencia / brecha</th><th>Prioridad</th></tr>
+
+<tr class="parcial">
+<td>Documento técnico de integración BD (2.1) + dashboard, con esquemas y código</td>
+<td><span class="badge b-parcial">PARCIAL</span></td>
+<td>Mismo hueco que en 2.1: falta consolidar el documento formal del entregable, aunque el código y la arquitectura ya existen.</td>
+<td class="prioridad-alta">Alta</td>
+</tr>
+
+<tr class="parcial">
+<td>App con motor de IA generativa que responde consultas en lenguaje natural sobre los datos</td>
+<td><span class="badge b-parcial">PARCIAL</span></td>
+<td>Insights/IA implementado pero <strong>deshabilitado desde el 2026-09-20 (commit <code>7acfa13</code>)</strong>. El roadmap marca como decisión pendiente si se reactiva o se reemplaza de proveedor, pero el Anexo 2 lo vuelve un entregable obligatorio, no opcional.</td>
+<td class="prioridad-alta">Alta</td>
+</tr>
+
+<tr class="falta">
+<td>Bot automatizado en WhatsApp (WhatsApp Business API vía BSP, backend, NLP, cache, notificaciones)</td>
+<td><span class="badge b-falta">FALTA</span></td>
+<td>No existe implementación. Solo se menciona como integración futura en <code>ia-functions/README.md</code> ("pensado para integrarse con un chat externo — web, WhatsApp, Slack"). Hoy está ubicado en el bucket 6-12 meses del roadmap (F54-F56) junto con el resto de IA ampliada, pero el Anexo 2 lo exige dentro de esta actividad.</td>
+<td class="prioridad-alta">Alta</td>
+</tr>
+
+<tr class="falta">
+<td>API REST para interoperabilidad con otras bases de datos nacionales/internacionales</td>
+<td><span class="badge b-falta">FALTA</span></td>
+<td>Existe API interna DRF para el frontend propio, pero no una API pública documentada pensada para interoperabilidad externa (no está en el roadmap actual como ítem explícito).</td>
+<td class="prioridad-media">Media</td>
+</tr>
+
+<tr class="ok">
+<td>Visor geoespacial interactivo (Leaflet/Mapbox/GEE)</td>
+<td><span class="badge b-ok">HECHO</span></td>
+<td>Geoportal base implementado y en producción.</td>
+<td class="prioridad-baja">Baja</td>
+</tr>
+
+<tr class="falta">
+<td>Niveles de acceso graduados según perfil del usuario (general vs. investigador acreditado)</td>
+<td><span class="badge b-falta">FALTA</span></td>
+<td>Corresponde a F19 del catálogo de funcionalidades, ubicado en 6-12 meses — requiere que exista antes una base de usuarios acreditados vs. generales operando con RBAC real.</td>
+<td class="prioridad-media">Media</td>
+</tr>
+
+<tr class="nota">
+<td>Registro de software y registro de marca/logo (propiedad intelectual)</td>
+<td><span class="badge b-nota">NO-TECH</span></td>
+<td>Requisito administrativo/legal exigido por los "requisitos sectoriales específicos de CTeI — transferencia de conocimiento y tecnología". No hay evidencia de que esté en marcha en ningún repo. No es trabajo del equipo de desarrollo, pero debe quedar trackeado porque bloquea el cumplimiento del hito de la actividad.</td>
+<td class="prioridad-media">Media (seguimiento, no ejecución del equipo dev)</td>
+</tr>
+
+<tr class="falta">
+<td>Seguimiento formal del nivel de desarrollo tecnológico (TRL 2 → TRL 6) para reporte ante el ente financiador</td>
+<td><span class="badge b-falta">FALTA</span></td>
+<td>No existe un documento de seguimiento de TRL en el repo. Es un entregable de reporte, no de código, pero nadie lo está llevando hoy.</td>
+<td class="prioridad-media">Media</td>
+</tr>
+
+</table>
+
+<h2>Actividad 2.3 — Desarrollar la plataforma interactiva</h2>
+<p><em>Entregables exigidos: (1) documento técnico de integración BD+plataforma+interfaz de usuario, (2) aplicación funcionando según plan de trabajo. Responsables: PUJ, IDEAM, UROSARIO.</em></p>
+
+<table>
+<tr><th>Requisito del Anexo 2</th><th>Estado</th><th>Evidencia / brecha</th><th>Prioridad</th></tr>
+
+<tr class="parcial">
+<td>IA generativa entrenada con consultas desde los territorios, con capacidad de aprendizaje continuo</td>
+<td><span class="badge b-parcial">PARCIAL</span></td>
+<td>Mismo estado que en 2.2: Insights deshabilitado, sin bucle de feedback/fine-tuning activo.</td>
+<td class="prioridad-alta">Alta</td>
+</tr>
+
+<tr class="falta">
+<td>Bot de WhatsApp con autenticación OAuth 2.0 + TLS + RBAC, notificaciones programadas</td>
+<td><span class="badge b-falta">FALTA</span></td>
+<td>Mismo hueco que en 2.2, con requisitos de seguridad adicionales (OAuth2.0, RBAC) que tampoco existen hoy en el backend (auth actual es <code>TokenAuthentication</code> de DRF, no OAuth/Keycloak).</td>
+<td class="prioridad-alta">Alta</td>
+</tr>
+
+<tr class="ok">
+<td>Portal web tradicional con geoportal + dashboard de tendencias</td>
+<td><span class="badge b-ok">HECHO</span></td>
+<td>Ya cubierto por el geoportal y el módulo de reportes existentes.</td>
+<td class="prioridad-baja">Baja</td>
+</tr>
+
+<tr class="falta">
+<td>Niveles de acceso diferenciados para instituciones gubernamentales, corporaciones autónomas, comunidades indígenas/campesinas</td>
+<td><span class="badge b-falta">FALTA</span></td>
+<td>Mismo hueco que F19 en 2.2.</td>
+<td class="prioridad-media">Media</td>
+</tr>
+
+</table>
+
+<h2>Actividad 2.4 — Ceptómetros e interfaz automática para analizadores de gases</h2>
+<p><em>Entregable: documento de investigación + instrumentos físicos. Responsables: UROSARIO, PUJ, IDEAM. Hito: evaluación de pruebas de campo del prototipo al finalizar el mes 11.</em></p>
+
+<table>
+<tr><th>Requisito del Anexo 2</th><th>Estado</th><th>Evidencia / brecha</th><th>Prioridad</th></tr>
+<tr class="nota">
+<td>Ceptómetros/analizadores de radiación PAR + interfaz de control para analizadores de gases traza (CO₂, CH₄)</td>
+<td><span class="badge b-nota">NO-TECH (para este equipo)</span></td>
+<td>Es desarrollo de <strong>hardware/instrumentación de campo</strong> (firmware ESP32/Raspberry Pi, protocolos MODBUS/MQTT), a cargo del equipo de instrumentación/torres, no del equipo de plataforma web. Su único punto de contacto con la plataforma es la futura ingesta de datos vía IoT, que el roadmap ya contempla como "Monitoreo de red y sensores (F36-F38)" en el bucket 6-12 meses.</td>
+<td class="prioridad-baja">Baja para plataforma / seguimiento de integración futura</td>
+</tr>
+</table>
+
+<h2>Resumen de brechas críticas para el equipo de plataforma (OE2)</h2>
+<table>
+<tr><th>#</th><th>Brecha</th><th>Por qué es crítica</th><th>Prioridad</th></tr>
+<tr><td>1</td><td>Seguridad real de la API (auth + permisos)</td><td>Hoy cualquiera puede mutar datos sin autenticación — riesgo operativo inmediato, además condiciona RBAC y niveles de acceso exigidos en 2.2/2.3</td><td class="prioridad-alta">Alta</td></tr>
+<tr><td>2</td><td>QA/QC formal de la BD (checklist de 15 validaciones, mensual desde mes 4)</td><td>Es un medio de verificación explícito del Anexo 2 para la Actividad 2.1 — sin esto no hay forma de demostrar cumplimiento ante interventoría</td><td class="prioridad-alta">Alta</td></tr>
+<tr><td>3</td><td>Documentos técnicos formales de 2.1 y 2.2 (metodología BD + integración dashboard)</td><td>Son el primer entregable de cada actividad — hoy el conocimiento existe disperso en código y docs/arquitectura, falta consolidarlo como el documento que se entrega</td><td class="prioridad-alta">Alta</td></tr>
+<tr><td>4</td><td>Decisión y reactivación de la IA generativa (Insights)</td><td>Es entregable obligatorio en 2.2 y 2.3, no una mejora opcional como lo trata el roadmap actual</td><td class="prioridad-alta">Alta</td></tr>
+<tr><td>5</td><td>Bot de WhatsApp</td><td>Entregable explícito de 2.2 y 2.3, hoy sin ningún avance de código</td><td class="prioridad-alta">Alta</td></tr>
+<tr><td>6</td><td>Seguimiento de TRL y de propiedad intelectual (software/marca)</td><td>Entregables de reporte ante el financiador — bajo esfuerzo técnico pero alto riesgo de incumplimiento si nadie los lleva</td><td class="prioridad-media">Media</td></tr>
+<tr><td>7</td><td>GeoTIFF en exportación, API REST de interoperabilidad, monitoreo comunitario como fuente de datos</td><td>Exigidos explícitamente por el texto pero de menor riesgo de incumplimiento inmediato</td><td class="prioridad-media">Media</td></tr>
+</table>
+
+<h2>Plan de desarrollo — próximos 3 meses (equipo de plataforma / OE2)</h2>
+<p>
+Este plan prioriza <strong>cumplimiento contractual del Anexo 2</strong> sobre el roadmap funcional general
+(<a href="roadmap-3-6-12-meses.md">roadmap-3-6-12-meses.md</a>), integrando lo que ya estaba planeado para 0-3 meses
+con las brechas detectadas arriba que el roadmap trataba como "decisión pendiente" u "opcional" y que el Anexo 2
+vuelve obligatorias. <strong>Nota:</strong> no se encontró en este repo la fecha de inicio formal del proyecto ni el
+mes actual de ejecución — antes de fijar fechas duras, confirmar con la dirección del proyecto en qué mes calendario
+caen el hito de QA/QC (mes 4) y el hito de ventana Cocuy (mes 11) de la Actividad 2.4, para no comprometer fechas que ya pasaron o quedan muy ajustadas.
+</p>
+
+<div class="plan-mes">
+<h4>Mes 1 — Cerrar riesgo crítico + arrancar los entregables documentales</h4>
+<ul class="compact">
+<li><strong>Seguridad de la API</strong>: implementar <code>permission_classes</code> reales en todos los endpoints de escritura ([[seguridad-api-backend]]). Bloqueante para todo lo demás.</li>
+<li><strong>Documento técnico Actividad 2.1</strong>: consolidar en un solo documento la metodología de construcción de la BD (fuentes, ETL, QA/QC, código), partiendo de lo que ya existe en <code>docs/arquitectura/</code>.</li>
+<li><strong>Checklist de QA/QC</strong>: traducir las 15 validaciones del anexo 12 de la convocatoria en un checklist ejecutable (manual o scripted) y definir quién lo corre cada mes.</li>
+<li><strong>Decisión IA generativa</strong>: cerrar la causa raíz de la desactivación de Insights y decidir si se reactiva con el mismo proveedor o se cambia — ya no es opcional, es entregable de 2.2/2.3.</li>
+<li>Continuar lo ya iniciado sin bloquear: recuperación de contraseña, formulario "Reportar" a backend real.</li>
+</ul>
+</div>
+
+<div class="plan-mes">
+<h4>Mes 2 — Reactivar IA + arrancar bot de WhatsApp + cerrar documento 2.2</h4>
+<ul class="compact">
+<li><strong>Reactivar IA generativa</strong> de forma estable sobre la causa raíz ya resuelta.</li>
+<li><strong>Bot de WhatsApp — fase 1</strong>: integración mínima viable (WhatsApp Business API vía un BSP como Twilio/360dialog, backend FastAPI, conectado solo a consultas simples sobre la BD ya existente). No es necesario el motor NLP completo desde el día uno; priorizar un flujo de preguntas frecuentes + enlace a la IA generativa ya reactivada.</li>
+<li><strong>Documento técnico Actividad 2.2</strong>: integración BD + dashboard + prototipo, con el nivel TRL justificado.</li>
+<li><strong>Primera corrida del checklist de QA/QC</strong> (si el mes calendario real ya pasó el mes 4 del proyecto, correrla cuanto antes y documentar el atraso).</li>
+<li>Validar con el ecólogo los 3 puntos pendientes del módulo de gráficas.</li>
+</ul>
+</div>
+
+<div class="plan-mes">
+<h4>Mes 3 — Cerrar documento 2.3, niveles de acceso básicos y seguimiento administrativo</h4>
+<ul class="compact">
+<li><strong>Documento técnico Actividad 2.3</strong>: integración BD + plataforma + interfaz de usuario (incluye el bot de WhatsApp fase 1).</li>
+<li><strong>Niveles de acceso mínimos</strong>: al menos dos niveles (general / acreditado) sobre el RBAC básico que ya debería existir desde el mes 1, aunque la matriz completa de 18 actores quede para 6-12 meses.</li>
+<li><strong>Exportación GeoTIFF</strong> en el módulo de descarga ya existente (extiende lo construido en ETL).</li>
+<li><strong>Arrancar seguimiento de TRL y de propiedad intelectual</strong> como tareas administrativas asignadas (no de desarrollo), para que no se pierdan de vista de cara al reporte ante el financiador.</li>
+<li>Mantener en segundo plano, sin bloquear lo anterior: wiki con contenido de gobernanza/participación comunitaria, API REST de interoperabilidad.</li>
+</ul>
+</div>
+
+<h3>Explícitamente fuera de este trimestre</h3>
+<ul class="compact">
+<li>RBAC completo con matriz de ~18 actores (6-12 meses del roadmap general).</li>
+<li>Motor NLP avanzado del bot de WhatsApp (aprendizaje continuo, fine-tuning) — la fase 1 del mes 2 es deliberadamente mínima.</li>
+<li>Monitoreo de red y sensores / ingesta IoT de la Actividad 2.4 (es trabajo del equipo de instrumentación, la plataforma solo necesita estar lista para recibir esos datos más adelante).</li>
+<li>Builder de dashboards personalizados, colaboración interinstitucional — sin cambios respecto al roadmap general.</li>
+</ul>
+
+<h2>Preguntas abiertas que pueden mover este plan</h2>
+<ol>
+<li>¿En qué mes calendario real del proyecto estamos respecto al cronograma del Anexo 2? (Afecta si ya se venció el hito de QA/QC del mes 4.)</li>
+<li>¿Quién en el equipo (no necesariamente desarrollo) puede hacerse cargo del registro de software/marca y del seguimiento de TRL?</li>
+<li>La tensión "login vs. datos abiertos" (feedback del grupo de Nariño, ya documentada en el roadmap general) sigue sin resolver y condiciona el diseño real de los niveles de acceso exigidos en 2.2/2.3 — necesita decisión antes del mes 3.</li>
+</ol>
+
+</body>
+</html>

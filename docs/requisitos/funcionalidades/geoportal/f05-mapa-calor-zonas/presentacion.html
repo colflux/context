@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>F05 — Mapa de calor por zonas</title>
+<style>
+  :root {
+    --bg: #0f1a14;
+    --panel: #15241c;
+    --accent: #4caf7d;
+    --accent-2: #8fd4b0;
+    --text: #eef4ef;
+    --muted: #9db3a6;
+    --border: #28392f;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  .deck {
+    display: flex; flex-direction: column;
+    height: 100vh;
+  }
+  header.topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  header.topbar strong { color: var(--text); }
+  .slides {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    padding: 3rem 4rem;
+    overflow-y: auto;
+  }
+  .slide.active { display: flex; }
+  .slide .eyebrow {
+    color: var(--accent-2);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.8rem;
+    margin-bottom: 0.5rem;
+  }
+  .slide h1 {
+    font-size: 2.1rem;
+    margin: 0 0 1.2rem 0;
+    line-height: 1.25;
+  }
+  .slide h2 {
+    font-size: 1.15rem;
+    color: var(--accent-2);
+    margin: 1.6rem 0 0.6rem 0;
+  }
+  .slide p, .slide li {
+    font-size: 1.05rem;
+    line-height: 1.55;
+    color: var(--text);
+  }
+  .slide ul { margin: 0.3rem 0; padding-left: 1.3rem; }
+  .muted { color: var(--muted); }
+  code {
+    background: #0b140f;
+    border: 1px solid var(--border);
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+  }
+  .card h3 {
+    margin: 0 0 0.5rem 0;
+    font-size: 1rem;
+    color: var(--accent-2);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0.8rem;
+    font-size: 0.95rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--accent-2); font-weight: 600; }
+  .tag {
+    display: inline-block;
+    background: #1d3326;
+    color: var(--accent-2);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 0.15rem 0.7rem;
+    font-size: 0.8rem;
+    margin-right: 0.4rem;
+  }
+  .src-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1.5rem;
+    color: var(--accent-2);
+    text-decoration: none;
+    font-size: 0.9rem;
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.8rem;
+    border-radius: 8px;
+    width: fit-content;
+  }
+  .src-link:hover { border-color: var(--accent); }
+  footer.controls {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.9rem 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .nav-buttons { display: flex; gap: 0.6rem; }
+  button {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  .progress {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .dots { display: flex; gap: 0.4rem; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border);
+  }
+  .dot.active { background: var(--accent); }
+  .checklist li { list-style: none; margin-left: -1.3rem; }
+  .checklist li::before { content: "☐  "; color: var(--muted); }
+  .checklist li.done::before { content: "☑  "; color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="deck">
+  <header class="topbar">
+    <span><strong>F05</strong> — Mapa de calor por zonas · Geoportal Colflux</span>
+    <span>Última actualización: 2026-12-21</span>
+  </header>
+
+  <div class="slides" id="slides">
+
+    <!-- Slide 1: Portada -->
+    <section class="slide active">
+      <div class="eyebrow">Geoportal · Catálogo de funcionalidades</div>
+      <h1>F05 — Mapa de calor por zonas</h1>
+      <p class="muted">Visualizar emisiones de CO2 cruzando variables ambientales, con tendencia temporal seleccionable.</p>
+      <div style="margin-top: 2rem;">
+        <span class="tag">En diseño</span>
+        <span class="tag">Categoría: Geoportal</span>
+      </div>
+      <a class="src-link" href="index.md" target="_blank">↳ Ver index.md completo</a>
+    </section>
+
+    <!-- Slide 2: En qué consiste -->
+    <section class="slide">
+      <div class="eyebrow">1 — En qué consiste</div>
+      <h1>¿Qué es esta funcionalidad?</h1>
+      <p>Hoy el mapa interactivo (<code>GeoMap.tsx</code>) muestra sitios como <strong>puntos</strong> o como <strong>choropleth</strong> (relleno por polígono administrativo). No existe una visualización de <strong>densidad/intensidad</strong> tipo heatmap, ni en frontend ni en backend.</p>
+      <h2>Dónde vive en el catálogo</h2>
+      <ul>
+        <li>Categoría <strong>Geoportal</strong>, junto a F01 (mapa base), F04 (filtros geoespaciales) y F06 (dashboard multi-módulo).</li>
+        <li>Depende de F04 para el cruce con variables ambientales (lluvia/temperatura) — no implementado todavía.</li>
+      </ul>
+      <h2>Qué resuelve</h2>
+      <p>Hoy no hay forma visual de ver <em>dónde se concentra</em> la emisión de CO2 más allá de mirar sitio por sitio o por polígono administrativo (vereda/municipio), que puede ser demasiado amplio o demasiado disperso.</p>
+      <a class="src-link" href="index.md" target="_blank">↳ Ver index.md (objetivo, qué hay, qué falta)</a>
+    </section>
+
+    <!-- Slide 3: Diseño técnico -->
+    <section class="slide">
+      <div class="eyebrow">2 — Diseño técnico</div>
+      <h1>Alcance de la primera versión</h1>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Variable</h3>
+          <p>Solo emisiones de CO2. El cruce con variables ambientales queda para una iteración posterior (depende de F04).</p>
+        </div>
+        <div class="card">
+          <h3>Granularidad</h3>
+          <p>No se agrega por vereda. Se usa el <strong>punto exacto</strong> (lat/long) de cada sitio/torre — ya disponible en <code>sitios_geojson</code>.</p>
+        </div>
+        <div class="card">
+          <h3>Zonas priorizadas</h3>
+          <p>Se descarta ese concepto para esta versión — no existe en el modelo y no hace falta trabajando con puntos exactos.</p>
+        </div>
+        <div class="card">
+          <h3>Frontend / Backend</h3>
+          <p>MapLibre ya trae capa <code>heatmap</code> nativa sobre GeoJSON de puntos. Backend: probablemente no necesita endpoint nuevo si <code>sitios_geojson</code> ya expone el peso a usar.</p>
+        </div>
+      </div>
+      <h2>Pendiente de definir</h2>
+      <ul class="checklist">
+        <li>Campo de "peso" del heatmap (última lectura, promedio en rango filtrado, etc.)</li>
+        <li>Si la tendencia temporal es un slider sobre el mapa o una vista aparte</li>
+      </ul>
+      <a class="src-link" href="diseno-tecnico.md" target="_blank">↳ Ver diseno-tecnico.md completo</a>
+    </section>
+
+    <!-- Slide 4: Plan de investigación -->
+    <section class="slide">
+      <div class="eyebrow">3 — Plan de investigación</div>
+      <h1>Granularidad geográfica: ¿punto o grilla?</h1>
+      <p>Referencia: Niantic (Pokémon Go) divide el mapa mundial en celdas uniformes con <strong>S2 Geometry</strong> (Google) para ubicar spawns/pokestops — una alternativa real a usar unidades administrativas (vereda/municipio) para agregar datos geográficos.</p>
+      <table>
+        <tr><th></th><th>S2 (Google)</th><th>H3 (Uber)</th></tr>
+        <tr><td>Forma de celda</td><td>Cuadrangular</td><td>Hexagonal</td></tr>
+        <tr><td>Jerarquía</td><td>Niveles 0–30</td><td>Resoluciones 0–15</td></tr>
+        <tr><td>Ventaja heatmap</td><td>—</td><td>Vecinos equidistantes → mejor suavizado visual</td></tr>
+        <tr><td>Soporte Postgres</td><td>Librerías de terceros</td><td><code>h3-pg</code> o librería Python <code>h3</code></td></tr>
+      </table>
+      <h2>Decisión actual</h2>
+      <p><strong>Opción elegida para v1:</strong> punto exacto del sitio (sin agregar). La grilla H3 queda como alternativa a futuro si el punto-a-punto resulta disperso con pocos sitios.</p>
+      <a class="src-link" href="investigacion-granularidad.md" target="_blank">↳ Ver investigacion-granularidad.md completo</a>
+    </section>
+
+    <!-- Slide 5: Resultados -->
+    <section class="slide">
+      <div class="eyebrow">4 — Resultados</div>
+      <h1>Estado actual</h1>
+      <p class="muted">Sin resultados todavía — el diseño está en curso.</p>
+      <h2>Resuelto hasta ahora</h2>
+      <ul class="checklist">
+        <li class="done">Variable de v1: CO2 solamente</li>
+        <li class="done">Granularidad: punto exacto, no vereda</li>
+        <li class="done">Se descarta "zonas priorizadas"</li>
+        <li>Peso del heatmap</li>
+        <li>Manejo de tendencia temporal</li>
+        <li>Si se justifica ya una grilla H3</li>
+      </ul>
+      <p>Esta diapositiva se actualiza cuando haya un prototipo, PR o entrega visual concreta.</p>
+      <a class="src-link" href="resultados.md" target="_blank">↳ Ver resultados.md completo</a>
+    </section>
+
+  </div>
+
+  <footer class="controls">
+    <div class="nav-buttons">
+      <button id="prevBtn">← Anterior</button>
+      <button id="nextBtn">Siguiente →</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="progress"><span id="current">1</span> / <span id="total">5</span></div>
+  </footer>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsContainer = document.getElementById('dots');
+  let idx = 0;
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    dotsContainer.appendChild(d);
+  });
+  const dots = Array.from(dotsContainer.children);
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    document.getElementById('current').textContent = idx + 1;
+    document.getElementById('prevBtn').disabled = idx === 0;
+    document.getElementById('nextBtn').disabled = idx === slides.length - 1;
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    if (idx > 0) { idx--; render(); }
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    if (idx < slides.length - 1) { idx++; render(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') document.getElementById('nextBtn').click();
+    if (e.key === 'ArrowLeft') document.getElementById('prevBtn').click();
+  });
+  dots.forEach((d, i) => d.addEventListener('click', () => { idx = i; render(); }));
+
+  document.getElementById('total').textContent = slides.length;
+  render();
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@ Contexto, Qué hay (evidencia real en el código) y Qué hace falta.
 - [F02 — Sistema de capas activables](geoportal/f02-sistema-capas-activables.md). Checkbox por capa (carbono, biodiversidad, satélite, imágenes satelitales), con transparencia ajustable y leyenda dinámica.
 - [F03 — Superposición y comparación de capas](geoportal/f03-superposicion-comparacion-capas.md). Ver varias capas a la vez para encontrar correlaciones.
 - [F04 — Filtros geoespaciales y búsqueda](geoportal/f04-filtros-geoespaciales-busqueda.md). Por región/municipio, lluvia, temperatura y cobertura vegetal.
-- [F05 — Mapa de calor por zonas](geoportal/f05-mapa-calor-zonas.md). Emisiones cruzando variables ambientales, con tendencia temporal.
+- [F05 — Mapa de calor por zonas](geoportal/f05-mapa-calor-zonas/index.md). Emisiones cruzando variables ambientales, con tendencia temporal.
 - [F06 — Dashboard geoespacial multi-módulo](geoportal/f06-dashboard-geoespacial-multimodulo.md). Biomasa, flujos de GEI, carbono orgánico del suelo, vegetación y GPP.
 - [F07 — Captura de coordenadas GPS en formularios](geoportal/f07-captura-gps-formularios.md). Georreferenciación automática de registros de campo.
 - [F08 — Geoportal integrado con IA generativa](geoportal/f08-geoportal-ia-generativa.md). Preguntas en lenguaje natural sobre el mapa/dashboard.

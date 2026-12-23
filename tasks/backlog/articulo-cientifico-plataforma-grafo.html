@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Colflux — Grafo de referencias (artículo científico)</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --ink: #e8eaed;
+    --quiet: #9aa0a6;
+    --line: #3c4049;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; overflow: hidden; }
+  #header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    padding: 14px 20px; background: linear-gradient(180deg, rgba(15,17,21,0.95), rgba(15,17,21,0));
+    pointer-events: none;
+  }
+  #header h1 { font-size: 16px; margin: 0 0 2px; font-weight: 600; }
+  #header p { font-size: 12.5px; margin: 0; color: var(--quiet); }
+  #legend {
+    position: fixed; top: 14px; right: 20px; z-index: 10;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; font-size: 12px; line-height: 1.9;
+  }
+  #legend .row { display: flex; align-items: center; gap: 8px; }
+  #legend .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  #modeSwitch {
+    position: fixed; top: 14px; left: 20px; z-index: 10;
+    display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 4px;
+  }
+  #modeSwitch button {
+    background: transparent; color: var(--quiet); border: none; border-radius: 7px;
+    padding: 7px 14px; font-size: 12.5px; cursor: pointer; font-weight: 500;
+  }
+  #modeSwitch button.active { background: #2a2f3a; color: var(--ink); }
+  #controls {
+    position: fixed; bottom: 16px; left: 20px; z-index: 10;
+    display: flex; gap: 8px;
+  }
+  #controls button {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+  }
+  #controls button:hover { border-color: #5a6170; }
+  #tooltip {
+    position: fixed; z-index: 20; max-width: 340px; pointer-events: none;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.45; display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  #tooltip .t-title { font-weight: 600; margin-bottom: 4px; }
+  #tooltip .t-meta { color: var(--quiet); font-size: 11.5px; margin-bottom: 6px; }
+  #tooltip .t-note { color: var(--ink); }
+  #tooltip .t-hint { color: var(--quiet); font-size: 11px; margin-top: 6px; }
+  svg { display: block; width: 100vw; height: 100vh; cursor: grab; }
+  svg:active { cursor: grabbing; }
+  .link { stroke: #4a5160; stroke-opacity: 0.6; }
+  .link.weak { stroke-dasharray: 3 4; stroke-opacity: 0.35; }
+  .node-label { fill: var(--ink); font-size: 11px; pointer-events: none; }
+  .node-label.small { font-size: 9.5px; fill: var(--quiet); }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Colflux — mapa de referencias para el artículo científico</h1>
+  <p id="subtitle">Tres clusters de literatura convergen en el hueco que Colflux puede llenar · arrastrá, hacé zoom, clic en un nodo para abrir el paper</p>
+</div>
+
+<div id="modeSwitch">
+  <button id="mode-tema" class="active">Por tema</button>
+  <button id="mode-autor">Por autor</button>
+</div>
+<div id="legend"></div>
+<div id="controls">
+  <button id="btn-reset">Reset zoom</button>
+  <button id="btn-freeze">Fijar / soltar nodos</button>
+</div>
+<div id="tooltip"></div>
+<svg></svg>
+
+<script>
+const CLUSTER_COLOR = { "c-iaml": "#f2b84b", "c-infra": "#f2b84b", "c-gap": "#f2b84b" };
+
+const CLUSTERS = [
+  { id: "c-iaml",  label: "IA/ML en flux data",       note: "Gap-filling y partición de flujos con RF, AutoML y transformers." },
+  { id: "c-infra", label: "Infraestructura abierta",   note: "Datasets y pipelines estandarizados tipo FLUXNET/ONEFlux." },
+  { id: "c-gap",   label: "Páramo/humedal andino",     note: "Vacío geográfico: casi nada publicado fuera de Ecuador; nada en Colombia." }
+];
+
+const AUTHORS = [
+  { id: "au-pastorello", label: "Pastorello et al.",                         meta: "Scientific Data, 2020", confirmed: true },
+  { id: "au-fortier",    label: "Fortier, Richter, Sonnentag, Pal",          meta: "Mila Quebec AI Institute / ServiceNow Research / Univ. de Montréal / Polytechnique Montréal", confirmed: true },
+  { id: "au-gao",        label: "Gao et al.",                                meta: "Remote Sensing (MDPI), 2023", confirmed: true },
+  { id: "au-villarreal", label: "Villarreal et al.",                         meta: "Biogeosciences, 2021", confirmed: true },
+  { id: "au-carrillo",   label: "Carrillo-Rojas, Silva, Rollenbeck, Célleri, Bendix", meta: "Agricultural and Forest Meteorology, ~2019", confirmed: true },
+  { id: "au-suarez",     label: "Suarez et al.",                             meta: "Frontiers in Environmental Science, 2026", confirmed: true },
+  { id: "au-delwiche",   label: "Delwiche et al.",                           meta: "bioRxiv, preprint 2023", confirmed: true },
+  { id: "au-unknown",    label: "Autoría sin confirmar",                     meta: "Agrupa papers cuyo primer autor no se verificó en esta investigación — revisar antes de citar.", confirmed: false }
+];
+
+// referencias (= "papers"); cluster: a qué cluster temático pertenece; author: quién lo escribió (au-unknown si no se verificó)
+const PAPERS = [
+  { id: "r1", label: "RF + descomposición de series (gap-filling)", size: 10, cluster: "c-iaml", author: "au-gao",
+    note: "Framework de random forest + descomposición de series temporales para rellenar gaps largos en NEE. Motivado por que 30-60% de los datos anuales de eddy covariance se pierden.",
+    meta: "Gao et al., Remote Sensing (MDPI), 2023",
+    url: "https://www.mdpi.com/2072-4292/15/10/2695" },
+  { id: "r2", label: "AutoML ensemble, altiplano semiárido mexicano", size: 10, cluster: "c-iaml", author: "au-villarreal",
+    note: "H2O AutoML (NN, GBM, XGBoost, RF, extra trees) para estimar NEE/GPP. Evidencia clave: un modelo entrenado en un sitio generaliza mal a otro con vegetación similar.",
+    meta: "Villarreal et al., Biogeosciences, 2021",
+    url: "https://bg.copernicus.org/articles/18/367/2021/" },
+  { id: "r3", label: "pyVPRNN — partición process-informed de NEE", size: 10, cluster: "c-iaml", author: "au-unknown",
+    note: "Deep learning que parte NEE en GPP/Reco entrenando junto con Sentinel-2, footprint de flujo y meteorología. Validado en 32 estaciones ICOS europeas. Autoría no verificada en esta investigación.",
+    meta: "EGUsphere, preprint 2026",
+    url: "https://egusphere.copernicus.org/preprints/2026/egusphere-2026-4847/" },
+  { id: "r4", label: "RF sectorizado por tipo de manejo", size: 10, cluster: "c-iaml", author: "au-unknown",
+    note: "Modelos RF por sector superan a un modelo RF global. Resultados cuantitativos específicos no verificados en esta investigación — usar con cautela. Autoría no verificada.",
+    meta: "EGUsphere, preprint 2026",
+    url: "https://egusphere.copernicus.org/preprints/2026/egusphere-2026-524/" },
+  { id: "r5", label: "IA y eddy covariance: revisión (>71 algoritmos)", size: 10, cluster: "c-iaml", author: "au-unknown",
+    note: "Revisión que identifica más de 71 algoritmos de ML aplicados a datos eddy covariance en las últimas dos décadas (RF, SVM, ANN, SVR, KNN como los más usados). Autoría no verificada.",
+    meta: "Science of the Total Environment, 2024",
+    url: "https://www.sciencedirect.com/science/article/pii/S0048969724055566" },
+
+  { id: "r6", label: "FLUXNET2015 / ONEFlux", size: 11, cluster: "c-infra", author: "au-pastorello",
+    note: "El estándar de facto para armonizar datos de eddy covariance de múltiples redes regionales (212 sitios, >1500 site-años). Pipeline open-source de QA/QC, gap-filling y partición.",
+    meta: "Pastorello et al., Scientific Data, 2020",
+    url: "https://www.nature.com/articles/s41597-020-0534-3" },
+  { id: "r7", label: "CarbonSense — dataset ML-ready", size: 11, cluster: "c-infra", author: "au-fortier",
+    note: "Primer dataset ML-ready para modelado de carbono basado en datos (DDCFM): flujos + meteorología + satélite en 385 sitios globales, con baseline transformer EcoPerceiver.",
+    meta: "Fortier, Richter, Sonnentag, Pal — ICLR 2025",
+    url: "https://openreview.net/forum?id=l8zRnvD95l" },
+  { id: "r8", label: "Tesis CarbonSense (detalle metodológico)", size: 9, cluster: "c-infra", author: "au-fortier",
+    note: "Versión extendida del trabajo anterior; detalla la construcción del dataset.",
+    meta: "Fortier, Polytechnique Montréal, 2024",
+    url: "https://publications.polymtl.ca/59450/1/2024_MatthewFortier.pdf" },
+
+  { id: "r9", label: "The breathing of the Andean highlands", size: 11, cluster: "c-gap", author: "au-carrillo",
+    note: "Único estudio de eddy covariance en páramo andino identificado (Zhurucay, sur de Ecuador, 2016-2018). Hallazgo contraintuitivo: el páramo actúa como fuente neta de CO2 (+99±30 gC/m²/año), no como sumidero.",
+    meta: "Carrillo-Rojas et al., Agricultural and Forest Meteorology, ~2019",
+    url: "https://www.sciencedirect.com/science/article/abs/pii/S0168192318303526" },
+  { id: "r10", label: "Fuego y agricultura en el carbono del páramo", size: 10, cluster: "c-gap", author: "au-suarez",
+    note: "Evalúa experimentalmente impactos de fuego y cultivo de papa sobre la dinámica de carbono en pastizal de páramo, Reserva Chakana, norte de Ecuador.",
+    meta: "Suarez et al., Frontiers in Environmental Science, 2026",
+    url: "https://www.frontiersin.org/journals/environmental-science/articles/10.3389/fenvs.2026.1914672/pdf" },
+  { id: "r11", label: "Censo global de torres EC pareadas", size: 10, cluster: "c-gap", author: "au-delwiche",
+    note: "1233 torres eddy covariance mundiales (692 pareadas). Ubica a América Latina entre las regiones con mayor brecha de cobertura.",
+    meta: "Delwiche et al., bioRxiv, preprint 2023",
+    url: "https://www.biorxiv.org/content/10.1101/2023.03.03.530958v1.full.pdf" },
+  { id: "r12", label: "Cobertura de FLUXNET-CH4 en humedales tropicales", size: 9, cluster: "c-gap", author: "au-unknown",
+    note: "La red de monitoreo de CH4 en humedales tiene cobertura dispersa en la banda tropical (60S-30N), que concentra la mayoría de las emisiones e incertidumbre global. Autoría no verificada en esta investigación.",
+    meta: "eScholarship",
+    url: "https://escholarship.org/content/qt58r5q9c4/qt58r5q9c4_noSplash_5f189a086b93cee53550e4309816c2f0.pdf" },
+
+  { id: "u1", label: "Revisión de autores/grupos clave (título a confirmar)", size: 8, cluster: null, author: "au-unknown",
+    note: "Apareció en la búsqueda como revisión relevante del campo, pero el título exacto no se confirmó en esta investigación. Revisar antes de citar.",
+    meta: "Nature Reviews, 2025",
+    url: "https://www.nature.com/articles/s43017-025-00743-1" },
+  { id: "u2", label: "Paper sin confirmar (Biogeosciences 2016)", size: 8, cluster: null, author: "au-unknown",
+    note: "Citado por un agente de búsqueda como relevante para autores/grupos/revistas clave, pero no se verificó su contenido en esta investigación.",
+    meta: "Biogeosciences, 2016",
+    url: "https://bg.copernicus.org/articles/13/4291/2016/" },
+  { id: "u3", label: "Dataset sin confirmar (Scientific Data 2025)", size: 8, cluster: null, author: "au-unknown",
+    note: "Citado por un agente de búsqueda como relevante, probablemente otro dataset de referencia, pero no se verificó su contenido en esta investigación.",
+    meta: "Scientific Data, 2025",
+    url: "https://www.nature.com/articles/s41597-025-05672-8" }
+];
+
+const GROUPS = {
+  colflux: { label: "Aporte de Colflux",         color: "#5b9bf7" },
+  hueco:   { label: "Hueco de investigación",     color: "#e8eaed" },
+  cluster: { label: "Cluster de literatura",      color: "#f2b84b" },
+  ref:     { label: "Referencia (paper/dataset)", color: "#7ad38f" },
+  unsure:  { label: "Referencia sin confirmar",   color: "#9aa0a6" },
+  author:  { label: "Autor / grupo de autores",   color: "#c77adf" },
+  authorUnknown: { label: "Autoría sin confirmar", color: "#6b6f78" }
+};
+
+function buildTemaData() {
+  const nodes = [
+    { id: "colflux", group: "colflux", label: "Aporte de Colflux", size: 26,
+      note: "Primera plataforma tipo FLUXNET + casos de ML para páramo/humedal andino colombiano.", url: null },
+    { id: "hueco", group: "hueco", label: "Hueco de investigación", size: 22,
+      note: "Sin infraestructura abierta ni modelos ML validados para este bioma.", url: null },
+    ...CLUSTERS.map(c => ({ id: c.id, group: "cluster", label: c.label, size: 18, note: c.note, url: null })),
+    ...PAPERS.map(p => ({ ...p, group: p.cluster ? "ref" : "unsure" }))
+  ];
+  const links = [
+    { source: "c-iaml",  target: "hueco", weak: false },
+    { source: "c-infra", target: "hueco", weak: false },
+    { source: "c-gap",   target: "hueco", weak: false },
+    { source: "hueco",   target: "colflux", weak: false },
+  ];
+  PAPERS.forEach(p => {
+    if (p.cluster) links.push({ source: p.cluster, target: p.id, weak: false });
+    else links.push({ source: "c-gap", target: p.id, weak: true });
+  });
+  return { nodes, links };
+}
+
+function buildAutorData() {
+  const authorPaperCount = {};
+  PAPERS.forEach(p => { authorPaperCount[p.author] = (authorPaperCount[p.author] || 0) + 1; });
+  const nodes = [
+    ...AUTHORS.map(a => ({
+      id: a.id,
+      group: a.confirmed ? "author" : "authorUnknown",
+      label: a.label,
+      size: 12 + 3 * (authorPaperCount[a.id] || 1),
+      note: a.confirmed
+        ? `Autor(es) de ${authorPaperCount[a.id] || 0} referencia(s) en este mapa.`
+        : a.meta,
+      meta: a.confirmed ? a.meta : null,
+      url: null
+    })),
+    ...PAPERS.map(p => ({ ...p, group: p.cluster ? "ref" : "unsure" }))
+  ];
+  const links = PAPERS.map(p => ({ source: p.author, target: p.id, weak: p.author === "au-unknown" }));
+  return { nodes, links };
+}
+
+const svg = d3.select("svg");
+const width = window.innerWidth, height = window.innerHeight;
+const g = svg.append("g");
+const zoom = d3.zoom().scaleExtent([0.2, 4]).on("zoom", (event) => g.attr("transform", event.transform));
+svg.call(zoom);
+
+let simulation = null;
+let frozen = false;
+
+function render(mode) {
+  g.selectAll("*").remove();
+  if (simulation) simulation.stop();
+
+  const { nodes, links } = mode === "autor" ? buildAutorData() : buildTemaData();
+
+  const linkSel = g.append("g")
+    .selectAll("line")
+    .data(links)
+    .join("line")
+    .attr("class", d => "link" + (d.weak ? " weak" : ""))
+    .attr("stroke-width", d => d.weak ? 1 : 1.6);
+
+  const nodeSel = g.append("g")
+    .selectAll("g")
+    .data(nodes)
+    .join("g")
+    .style("cursor", d => d.url ? "pointer" : "default")
+    .call(drag());
+
+  nodeSel.append("circle")
+    .attr("r", d => d.size)
+    .attr("fill", d => GROUPS[d.group].color)
+    .attr("fill-opacity", d => (d.group === "unsure" || d.group === "authorUnknown") ? 0.4 : 0.9)
+    .attr("stroke", "#0f1115")
+    .attr("stroke-width", 1.5);
+
+  nodeSel.append("text")
+    .attr("class", d => "node-label" + (d.group === "ref" || d.group === "unsure" ? " small" : ""))
+    .attr("x", d => d.size + 6)
+    .attr("y", 4)
+    .text(d => d.label);
+
+  nodeSel.on("mouseenter", (event, d) => {
+      const tt = document.getElementById("tooltip");
+      tt.innerHTML = `<div class="t-title">${d.label}</div>` +
+        (d.meta ? `<div class="t-meta">${d.meta}</div>` : "") +
+        `<div class="t-note">${d.note}</div>` +
+        (d.url ? `<div class="t-hint">Clic para abrir el paper ↗</div>` : "");
+      tt.style.display = "block";
+    })
+    .on("mousemove", (event) => {
+      const tt = document.getElementById("tooltip");
+      tt.style.left = (event.clientX + 16) + "px";
+      tt.style.top = (event.clientY + 16) + "px";
+    })
+    .on("mouseleave", () => { document.getElementById("tooltip").style.display = "none"; })
+    .on("click", (event, d) => { if (d.url) window.open(d.url, "_blank"); });
+
+  simulation = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d => d.id).distance(d => d.weak ? 100 : 75).strength(0.7))
+    .force("charge", d3.forceManyBody().strength(mode === "autor" ? -220 : -260))
+    .force("center", d3.forceCenter(width / 2, height / 2))
+    .force("collide", d3.forceCollide().radius(d => d.size + 55))
+    .on("tick", ticked);
+
+  function ticked() {
+    linkSel
+      .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+      .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+    nodeSel.attr("transform", d => `translate(${d.x},${d.y})`);
+  }
+
+  function drag() {
+    function dragstarted(event, d) {
+      if (!event.active) simulation.alphaTarget(0.3).restart();
+      d.fx = d.x; d.fy = d.y;
+    }
+    function dragged(event, d) { d.fx = event.x; d.fy = event.y; }
+    function dragended(event, d) {
+      if (!event.active) simulation.alphaTarget(0);
+      if (!frozen) { d.fx = null; d.fy = null; }
+    }
+    return d3.drag().on("start", dragstarted).on("drag", dragged).on("end", dragended);
+  }
+
+  renderLegend(mode);
+}
+
+function renderLegend(mode) {
+  const legend = d3.select("#legend");
+  legend.selectAll("*").remove();
+  const keys = mode === "autor"
+    ? ["author", "authorUnknown", "ref", "unsure"]
+    : ["colflux", "hueco", "cluster", "ref", "unsure"];
+  keys.forEach(k => {
+    const row = legend.append("div").attr("class", "row");
+    row.append("div").attr("class", "dot").style("background", GROUPS[k].color);
+    row.append("div").text(GROUPS[k].label);
+  });
+}
+
+document.getElementById("mode-tema").addEventListener("click", () => setMode("tema"));
+document.getElementById("mode-autor").addEventListener("click", () => setMode("autor"));
+
+function setMode(mode) {
+  document.getElementById("mode-tema").classList.toggle("active", mode === "tema");
+  document.getElementById("mode-autor").classList.toggle("active", mode === "autor");
+  document.getElementById("subtitle").textContent = mode === "autor"
+    ? "Cada autor/grupo conectado a los papers que escribió · \"autoría sin confirmar\" agrupa referencias cuyo primer autor no se verificó"
+    : "Tres clusters de literatura convergen en el hueco que Colflux puede llenar · arrastrá, hacé zoom, clic en un nodo para abrir el paper";
+  render(mode);
+}
+
+document.getElementById("btn-freeze").addEventListener("click", () => {
+  frozen = !frozen;
+  if (!frozen && simulation) {
+    simulation.nodes().forEach(n => { n.fx = null; n.fy = null; });
+    simulation.alpha(0.3).restart();
+  }
+});
+document.getElementById("btn-reset").addEventListener("click", () => {
+  svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+});
+
+setMode("tema");
+</script>
+</body>
+</html>

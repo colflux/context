@@ -6,6 +6,7 @@ proyecto.
 
 - [Roadmap 3-6-12 meses](roadmap-3-6-12-meses.md)
 - [Addendum al catálogo de funcionalidades — hallazgos del prototipo](funcionalidades-addendum.md)
+- [Rúbrica Anexo 2 (OE2) vs. estado actual + plan de 3 meses](rubrica-anexo2-oe2.html) — cruce de lo exigido en el Documento Técnico del proyecto (Anexo 2) contra lo que ya existe, con brechas priorizadas
 
 !!! note "Gestión de tareas"
     El seguimiento detallado de tareas no se integra en esta página. Se gestiona en Notion:
