@@ -1,6 +1,6 @@
 # Revisar metadata para torres eddy (torre EC)
 
-**Estado:** pendiente
+**Estado:** hecho
 **Creada:** 2026-12-20
 **A cargo:** Vivi
 **Sesión de Claude Code:** sesión actual (ver transcript local)
@@ -79,11 +79,19 @@ ya tienen ese flujo de autoservicio completo. El código lo marca explícito:
       cobertura/disturbio/estado existen como catálogo pero no tienen
       dónde colgar porque **torre EC no tiene `UnidadMuestreo`** (a
       diferencia de las demás metodologías, cuelga directo de `Sitio`).
-- [ ] Diseñar la plantilla de **metadato de torre** (crear/editar `TorreEc`
+- [x] Diseñar la plantilla de **metadato de torre** (crear/editar `TorreEc`
       vía formulario o Excel con diccionario de datos, igual que las otras
       metodologías) para que alguien sin acceso a `/admin` pueda registrar
       una torre nueva con su ubicación y atributos — hoy es el único paso
-      manual que bloquea usar `importar_torre` de punta a punta.
+      manual que bloquea usar `importar_torre` de punta a punta. Implementado
+      (2026-12-29) como hoja "Torre EC Metadato" en la plantilla descargable
+      de `/participacion` (card Flujos), resolviendo las 4 notas abiertas
+      (`TorreEquipo` con 8 roles, `TorreEc.unidad_muestreo` 1:1, catálogo de
+      Fuente reemplazado, campos sueltos `Proyecto.codigo`/
+      `Sitio.sitio_urbano_cercano`/`clima_koeppen`) — ver
+      [plantilla-metadato-dato-torre-ec.md](../../docs/arquitectura/plantilla-metadato-dato-torre-ec.md).
+      El formulario de autoservicio en `/reportar` para crear la `TorreEc`
+      sin pasar por `/admin` queda pendiente (solo se resolvió la plantilla).
 - [ ] Relevar qué columnas del archivo real de Eddypro/ReddyProc
       (`files/archivos-torres/eddypro_Guatavita_2_2024_full_output_2025-04-27T022924_adv.csv`
       y `Guatavita_2_ReddyProc_2023_2024_output (1)(in).csv`) corresponden a
@@ -93,9 +101,12 @@ ya tienen ese flujo de autoservicio completo. El código lo marca explícito:
       `docs/arquitectura/modelo-datos-torre-ec.md` (desactualizados respecto
       al código real) con el diseño actualizado, o fusionarlos en un
       documento nuevo específico de torre EC.
-- [ ] Evaluar si corresponde ya habilitar en `Participacion.tsx` la carga
+- [x] Evaluar si corresponde ya habilitar en `Participacion.tsx` la carga
       de metadato de torre (hoy la card "Torre EC" (`key: 'torre'`) solo
-      permite subir el dato semihorario, no crear la torre en sí).
+      permite subir el dato semihorario, no crear la torre en sí). Resuelto:
+      se quitó la condición que ocultaba "Descargar plantilla"/"Ver detalle"
+      cuando la fuente activa era "torre" — la descarga de la card "Flujos"
+      ya trae la hoja "Torre EC Metadato" sin importar la fuente seleccionada.
 
 ## Entregables
 
@@ -126,3 +137,4 @@ ya tienen ese flujo de autoservicio completo. El código lo marca explícito:
 | 2026-12-20 | Se crea la tarea: pendiente de retomar la plantilla metadato/dato de torre EC, obsoleta desde que (1) se confirmó que "Flujos CO2" era cámaras GEI y no torre EC, y (2) se decidió guardar solo el promedio diario por torre. |
 | 2026-12-20 | La usuaria comenta que el metadato de la torre viene en un `.txt` aparte con atributos propios de la torre, y pregunta si se puede tener una plantilla de metadato para que alguien pueda cargar ubicación/atributos de una torre. Al revisar el backend se confirma que el modelo de metadato (`TorreEc`/`ConfiguracionSensorGas`/`TorreFuenteEnergia`) y la carga del dato (`importar_torre`) **ya existen** — el gap real es que una `TorreEc` solo se puede crear desde `/admin`, no hay plantilla/formulario de autoservicio en `/reportar` para registrar una torre nueva. Se detecta además que `modelo-datos-torre-ec.md` está desactualizado: lo implementado es `MuestraTorre`/`SubMuestraTorre` (formato largo por variable), no las entidades `*Diaria` que describe el documento. Se reescribe el Plan de esta tarea para priorizar la plantilla de metadato de torre sobre el rediseño del dato (que ya funciona).|
 | 2026-12-21 | La usuaria ubica el archivo real de metadato: no es un `.txt` suelto sino `files/objetivo2/bibliografia/TorresEC/Formato_campo_metadatos_Torres.docx` (guía de diligenciamiento del equipo de campo, con vocabulario estandarizado por campo) + `Anexo 03. Formatos de adquisición de datos en campo.docx` en el mismo directorio (sin revisar todavía). Se hace el relevamiento completo cruzando contra el modelo y se documenta en [[plantilla-metadato-dato-torre-ec]] (nuevo). Quedan 4 decisiones de diseño sin resolver antes de implementar: (1) torre EC no tiene `UnidadMuestreo`, así que cobertura/disturbio/estado_actual/codigo_metadato/parcela no tienen dónde colgar — se recomienda darle una `UnidadMuestreo` 1:1 a `TorreEc` en vez de duplicar el patrón; (2) se necesitan 8 roles de equipo (anemómetro, analizador CO₂/CH₄, adquisición, retención, procesamiento, biomet, estación complementaria), hoy solo hay un slot `equipo_principal`; (3) el catálogo `TorreFuenteEnergia.FUENTE_CHOICES` no coincide con el de la guía de campo; (4) `TorreEc.longitud_tubo_sensor_co2`/`diametro_tubo_sensor_co2` son redundantes con `ConfiguracionSensorGas` (gas=CO2). |
+| 2026-12-29 | Se implementan las 4 notas abiertas y la plantilla de metadato: modelo `TorreEquipo` (8 roles), `TorreEc.unidad_muestreo` (OneToOne), `Proyecto.codigo`, `Sitio.sitio_urbano_cercano`, `TorreFuenteEnergia.FUENTE_CHOICES` reemplazado por el vocabulario del PDF, y `clima_koeppen` resuelto reutilizando `ClasificacionTipo`/`ValorClasificacionTipo` (categoría "Clima"). Migración generada y aplicada en desarrollo. En `backend/app/api/etl/views.py` se agrega la vista `torre_ec_metadato` y la hoja "Torre EC Metadato" a `_HOJAS_PLANTILLA` (metodología "flujos"). En frontend se quita la condición que ocultaba la plantilla para la fuente "torre". Verificado end-to-end: `plantilla_vacia`/`plantilla_detalle` devuelven las 3 hojas con catálogos resueltos correctamente. Queda pendiente el formulario de autoservicio en `/reportar` para crear la torre sin pasar por `/admin`, y completar el catálogo Köppen con el equipo de campo (solo se cargaron valores de ejemplo). Tarea movida a `done/`. |

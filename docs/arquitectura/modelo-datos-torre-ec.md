@@ -135,12 +135,51 @@ explícita de simplicidad — si esa propuesta avanza, hay que decidir si torre 
 excepción (se descarta el semihorario tras calcular el promedio) o si eventualmente se
 vuelve a guardar el detalle crudo también.
 
+## Implementación: ingesta de ReddyProc y `.metadata` (2026-12-29)
+
+Con el archivo real de ReddyProc y un volcado real de datalogger ya disponibles en
+`files/archivos-torres/` (ver tarea
+[[flujos-torres-menu-propio-tres-archivos]]), se implementó la ingesta de ambos
+sin crear las entidades `SubmuestraEddy`/`SubmuestraReddy` de la propuesta de
+arriba — se mantuvo el modelo ya vigente en producción
+(`MuestraTorre`/`SubMuestraTorre`, promedio diario, ver sección anterior), solo
+sumando dos fuentes de datos nuevas que alimentan el mismo destino:
+
+- **ReddyProc** (`backend/app/api/etl/preprocesamiento_torre.py:leer_reddyproc`/
+  `agregar_y_aplanar_reddyproc`, endpoint
+  `POST /api/fuentes-datos/<id>/importar-torre-reddyproc/`): la salida de
+  ReddyProc trae 4 escenarios de umbral de u* (`uStar`, `U05`, `U50`, `U95`). Se
+  usa solo el escenario **`uStar`** (el umbral estimado real, no los percentiles
+  de incertidumbre) para alimentar `MuestraTorre.tipo_variable`:
+  `NEE_uStar_f`→`nee_f`, `Reco_uStar`→`reco`, `GPP_uStar_f`→`gpp_f`,
+  `Ustar_uStar_Thres`→`ustar_used`. La fecha se arma desde `Year`+`DoY` (no
+  parseando `DateTime`, que viene en formato M/D/AAAA ambiguo).
+- **`.metadata`** (`parsear_metadata_torre`, endpoints
+  `previsualizar-torre-metadata/` + `aplicar-torre-metadata/`): formato INI real
+  (no un .txt genérico). Solo se leen `[Site]`/`[Station]`/`[Timing]`/
+  `[Instruments]` — `[FileDescription]` (mapeo de canales/columnas que usa
+  Eddypro internamente) se ignora, no aporta metadato de torre. El mapeo
+  instrumento→rol de `TorreEquipo` es por substring del nombre de modelo
+  (`wmpro`→anemómetro, `li7200`/`li7500`→analizador CO₂, `li7700`→analizador
+  CH₄, `li7550`→biomet) — si no matchea, la persona elige el rol a mano en la
+  previsualización. Los campos de `[Site]`/`[Station]` que coinciden con lo que
+  ya cubre la plantilla Excel de metadato (`site_name`, `altitude`,
+  `latitude`/`longitude`, etc. — ver
+  [[plantilla-metadato-dato-torre-ec]]) se muestran como informativos, pero
+  **no se aplican automáticamente** — decisión explícita para no pisar en
+  silencio lo cargado a mano por el equipo de campo.
+
+Detalle completo de la implementación y verificación en
+[[flujos-torres-menu-propio-tres-archivos]].
+
 ## Pendiente
 
 - Validar esta propuesta (la revisión diaria) con el equipo de backend antes de implementarla.
-- Completar la sección de ReddyProc en [Datos de torres EC: de Eddypro a ReddyProc](../conocimiento/datos-torres-eddypro-reddyproc.md) cuando se tenga el archivo real de ReddyProc (`Guatavita_2_ReddyProc_2023_2024_output (1).csv`, aún no descargado en `files/archivos-torres/`), para confirmar que `SubmuestraReddyDiaria` cubre sus columnas reales.
 - Definir a qué categoría del catálogo (`app/catalogo/generator.py`) pertenecerían estas entidades — probablemente una nueva o una extensión de "Torre EC y Flujos".
-- Definir el formato del tercer archivo (metadata de la carga) — todavía sin un ejemplo real para diseñarlo.
+- El parseo de `.metadata` hoy solo cubre `[Site]`/`[Station]`/`[Timing]`/
+  `[Instruments]` — revisar si vale la pena extenderlo a más secciones.
+- Formulario de autoservicio en `/reportar` para crear `TorreEc`/`UnidadMuestreo`
+  sin pasar por `/admin` (compartido con [[plantilla-metadato-dato-torre-ec]]).
 
 ## Referencias
 

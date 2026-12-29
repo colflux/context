@@ -1,7 +1,10 @@
 # Plantilla de metadato para torre EC (eddy covariance)
 
-**Estado:** diseño inicial, relevamiento hecho contra el documento real del equipo de
-campo — pendiente de implementar y de validar con el equipo.
+**Estado:** implementado (2026-12-29). La hoja "Torre EC Metadato" ya se descarga
+desde `/participacion` (card "Flujos", botón "Descargar plantilla"/"Ver detalle",
+junto con "Flujos Metadato"/"Flujos Dato" — Torre EC sigue siendo una fuente de esa
+card, no una card propia). Sigue sin existir hoja "Torre EC Dato": el dato real entra
+por `importar_torre` (archivo crudo de Eddypro), no por este wizard de mapeo Excel.
 
 Repite el ejercicio de diseño ya hecho para Flujos CO2/CH4
 ([plantilla-metadato-dato-co2-camaras.md](plantilla-metadato-dato-co2-camaras.md)),
@@ -72,50 +75,83 @@ los dos de la nota 1 sin ancla), 8 pares modelo/serial de equipo necesitan redis
 (nota 2), y 5 (cobertura/disturbio/estado_actual) existen como catálogo pero no tienen
 dónde colgar para una torre (nota 1).
 
-## Notas abiertas (sin resolver, para decidir antes de implementar)
+## Notas de diseño (resueltas, implementadas 2026-12-29)
 
-1. **Torre EC no tiene `UnidadMuestreo`.** `cobertura_CLC`, `tipo_disturbio`,
-   `anios_disturbio`, `anios_desde_fin_disturbio`, `estado_actual`, `codigo_metadatos`
-   y `parcela` dependen todos de `UnidadMuestreo` en las demás metodologías
-   (`CoberturaManual`/`DisturbioManual`/`UnidadMuestreo.codigo_metadato`), pero
-   `TorreEc` cuelga directo de `Sitio`. Dos opciones: (a) darle a `TorreEc` su propia
-   `UnidadMuestreo` (1:1), reutilizando todo el catálogo ya construido sin duplicar
-   nada; (b) agregar estos campos sueltos directo a `TorreEc`/`Sitio`, duplicando el
-   patrón. (a) es más consistente con el resto del modelo — recomendado, pero afecta
-   el esquema y hay que validarlo con el equipo de backend.
-2. **8 pares modelo/serial de equipo, un solo slot en `TorreEc`.** La guía espera
-   anemómetro + analizador CO₂ + analizador CH₄ + adquisición + retención +
-   procesamiento + biomet + estación complementaria, cada uno con su propio
-   modelo/serial — hoy `TorreEc.equipo_principal` es un único FK genérico a `Equipo`.
-   Hace falta una tabla intermedia (`TorreEquipo`: FK a `TorreEc` + FK a `Equipo` +
-   `rol` con choices de estas 8 categorías) en vez de 8 FKs sueltos en `TorreEc`, para
-   no repetir el patrón 8 veces y poder agregar roles nuevos sin migración.
-3. **Catálogo de `Fuente` de energía no coincide.** `TorreFuenteEnergia.FUENTE_CHOICES`
-   actual (`generador_metanol`/`generador_gasolina`/`solar_mas_generador`/`otro`) es
-   más granular en generadores pero no tiene paneles solares puros ni red eléctrica,
-   mientras la guía pide `Panel_solar`/`Red_electrica`/`Generador`/`Sistema_hibrido`/
-   `Otra`. Hay que decidir si se reemplaza el catálogo (riesgo: perder granularidad del
-   tipo de generador) o se mapean los valores de la guía a los actuales más cercanos.
-4. **Redundancia tubo CO₂:** `TorreEc.longitud_tubo_sensor_co2`/`diametro_tubo_sensor_co2`
-   duplican lo que ya cubre `ConfiguracionSensorGas.longitud_tubo`/`diametro_tubo`
-   cuando `gas=CO2` — mismo patrón de redundancia histórica ya visto en COS
-   (`Suelo IPCC` vs. `tipo_de_suelo`). Candidato a deprecar en `TorreEc` una vez se
-   confirme que `ConfiguracionSensorGas` siempre tiene la fila de CO₂ poblada.
+1. **Torre EC no tenía `UnidadMuestreo`.** Resuelto con la opción (a): se agregó
+   `TorreEc.unidad_muestreo` (`OneToOneField`, `null=True, blank=True` — las torres
+   existentes quedan sin asignar). `cobertura_CLC`/`cobertura_nom_comun` y
+   `tipo_disturbio`/`anios_disturbio`/`anios_desde_fin_disturbio`/`estado_actual`
+   cuelgan de esa `UnidadMuestreo` vía `CoberturaManual`/`DisturbioManual`, mismo
+   patrón que las demás metodologías. `codigo_metadatos` → `UnidadMuestreo.codigo_metadato`,
+   `parcela` → `UnidadMuestreo.nombre` (no se usa `Parcela`, que es geometría de
+   forma/medidas de cámaras GEI, no aplica a torres). Implicación no trivial: como
+   `UnidadMuestreo.unidad_experimental` y `UnidadExperimental.proyecto` son
+   obligatorias, completar el metadato de una torre exige tener/crear también un
+   `Proyecto` y una `UnidadExperimental` "contenedora" — carga administrativa real,
+   documentada en el `help_text` del campo y con `raw_id_fields` en el admin.
+2. **8 pares modelo/serial de equipo, un solo slot.** Resuelto: nuevo modelo
+   `TorreEquipo` (FK a `TorreEc` + FK a `Equipo` + `rol`, con los 8 roles del PDF,
+   `UniqueConstraint(torre, rol)`). `TorreEc.equipo_principal` queda marcado
+   `# DEPRECATED` en el código, sin eliminar (no se usaba en ningún otro lado,
+   confirmado por grep antes de migrar).
+3. **Catálogo de `Fuente` de energía no coincidía.** Resuelto reemplazando
+   `TorreFuenteEnergia.FUENTE_CHOICES` por `Panel_solar`/`Red_electrica`/`Generador`/
+   `Sistema_hibrido`/`Otra` (vocabulario del PDF), confirmado por grep que no había
+   otro uso de los valores viejos fuera de la propia definición del campo.
+4. **Redundancia tubo CO₂:** sin tocar, fuera de alcance de esta entrega (decisión
+   explícita, `TorreEc.longitud_tubo_sensor_co2`/`diametro_tubo_sensor_co2` conviven
+   con `ConfiguracionSensorGas` gas=CO2 tal como estaban).
+
+`clima_koeppen` (no existía en ningún lado) se resolvió reutilizando el catálogo
+genérico `ClasificacionTipo`/`ValorClasificacionTipo` (categoría "Clima" ya existía
+en `ClasificacionTipo.CATEGORIA_CHOICES`) con `ClasificacionTipo(nombre="Köppen",
+categoria="Clima")`, sin modelo nuevo — mismo mecanismo que CLC/Coloquial/Disturbio.
+`codigo_proyecto` → `Proyecto.codigo` (campo nuevo) y `sitio_urbano_cercano` →
+`Sitio.sitio_urbano_cercano` (campo nuevo) completan los 5 atributos que no existían
+en ningún lado.
+
+## Implementación
+
+- **Backend** (`backend/app/api/etl/views.py`): vista `_VISTAS_DESNORMALIZADAS["torre_ec_metadato"]`
+  (base `TorreEc`, cadena hacia `UnidadMuestreo→UnidadExperimental→Proyecto` y
+  `Sitio→.../Region`), columnas de pivoteo `_COLUMNAS_PIVOTE_METADATO_TORRE_EC`
+  (cobertura/clima/disturbio + 8 pares de equipo + fuente de energía + separaciones
+  CO2/CH4 — los tres últimos cuelgan de `TorreEc` por FK inversa, mismo mecanismo que
+  cobertura/disturbio en GEI), orden `_ORDEN_COLUMNAS_METADATO_TORRE_EC_PLANTILLA`,
+  entrada `{"nombre_vista": "torre_ec_metadato", "hoja": "Torre EC Metadato",
+  "metodologia": "flujos"}` en `_HOJAS_PLANTILLA`. `metodologia="flujos"` (no una key
+  propia) porque `Participacion.tsx` descarga/muestra por metodología de la card, no
+  por fuente seleccionada — la descarga de "Flujos" trae ahora 3 hojas (Flujos
+  Metadato, Flujos Dato, Torre EC Metadato).
+- **Backend — modelos/admin**: `TorreEquipo` nuevo, `TorreEc.unidad_muestreo`,
+  `Proyecto.codigo`, `Sitio.sitio_urbano_cercano`, `TorreFuenteEnergia.FUENTE_CHOICES`
+  reemplazado. Inlines nuevos en `TorreEcAdmin` (`TorreEquipoInline`,
+  `ConfiguracionSensorGasInline`, `TorreFuenteEnergiaInline`) y `raw_id_fields` para
+  `unidad_muestreo`.
+- **Frontend** (`frontend/src/pages/Participacion.tsx`): se quitó la condición
+  `fuente?.key !== 'torre'` que ocultaba los botones "Descargar plantilla"/"Ver
+  detalle" cuando la fuente seleccionada era Torre EC — ahora siempre visibles
+  (controlados solo por `m.plantillaDisponible`, igual que las demás metodologías).
 
 ## Pendiente
 
-- Validar con el equipo de campo/backend las 4 notas abiertas antes de tocar modelos.
-- Revisar `Anexo 03. Formatos de adquisición de datos en campo.docx` (mismo directorio)
-  por si trae más contexto sobre cómo se recolecta este metadato en campo.
-- Diseñar la plantilla descargable Metadato (no hay hoja "Dato" propia: el dato de
-  torre ya se sube por `importar_torre`, separado de este metadato) y el formulario de
-  autoservicio en `/reportar` para crear/editar una `TorreEc` sin pasar por `/admin`.
+- Diseñar el formulario de autoservicio en `/reportar` para crear/editar una
+  `TorreEc` (con su `UnidadMuestreo`/`Proyecto` asociados) sin pasar por `/admin` —
+  hoy solo se puede completar el metadato desde `/admin`.
+- Completar el catálogo `ClasificacionTipo(nombre="Köppen")` con los climas
+  relevantes a Colombia junto con el equipo de campo (se cargaron solo valores de
+  ejemplo para probar el mecanismo: Af, Am, Aw, Cfb, Cwb, ET).
+- Revisar `Anexo 03. Formatos de adquisición de datos en campo.docx` (mismo
+  directorio) por si trae más contexto sobre cómo se recolecta este metadato en
+  campo.
 
 ## Referencias
 
 - [[revisar-metadata-torres-eddy]] — tarea que originó este documento.
 - `files/objetivo2/bibliografia/TorresEC/Formato_campo_metadatos_Torres.docx` — fuente del relevamiento.
-- `backend/app/models/torre.py` — `TorreEc`, `ConfiguracionSensorGas`, `TorreFuenteEnergia`.
-- `backend/app/models/sitio.py` — `Sitio`.
+- `backend/app/models/torre.py` — `TorreEc`, `TorreEquipo`, `ConfiguracionSensorGas`, `TorreFuenteEnergia`.
+- `backend/app/models/sitio.py` — `Sitio`, `UnidadMuestreo`.
+- `backend/app/models/proyecto.py` — `Proyecto`.
+- `backend/app/models/clasificacion.py` — `ClasificacionTipo`, `ValorClasificacionTipo`.
 - `backend/app/models/cobertura.py` — `CoberturaManual`, `DisturbioManual`.
 - [plantilla-metadato-dato-cos.md](plantilla-metadato-dato-cos.md) — mismo patrón de relevamiento, modelo a seguir en estructura.
