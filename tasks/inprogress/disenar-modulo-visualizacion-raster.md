@@ -81,6 +81,7 @@ qué se necesita para que sea óptimo, no código.
 
 ## Referencias
 
+- [estimacion-carbono-teledeteccion.md](../backlog/estimacion-carbono-teledeteccion.md) (tarea hermana — de dónde saldría un raster y qué valor científico aportaría; esta tarea solo cubre cómo visualizarlo una vez que exista)
 - [F18 — Exportación en formatos diferenciados](../../docs/requisitos/funcionalidades/carbono-y-estimaciones/f18-exportacion-formatos-diferenciados.md) (menciona GeoTIFF como formato de salida, no de entrada)
 - [F01 — Mapa de carbono nacional interactivo](../../docs/requisitos/funcionalidades/geoportal/f01-mapa-carbono-nacional.md)
 - [disenar-flujo-mapa-calor.md](disenar-flujo-mapa-calor.md) (tarea hermana de diseño de visualización, enfoque vectorial/heatmap)
