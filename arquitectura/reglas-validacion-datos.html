@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reglas de validación de datos — COLFLUX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-surface: #f7faf8;
+    --color-panel: #ffffff;
+    --color-border: #e2e8e4;
+    --color-fg: #0f172a;
+    --color-fg-muted: #64748b;
+    --color-fg-subtle: #94a3b8;
+    --teal: #198A77;
+    --teal-dark: #136B5C;
+    --teal-light: #E7F3F1;
+    --teal-bright: #2FBFA3;
+    --green: #739E5B;
+    --yellow: #F2B91B;
+    --yellow-dark: #D9A400;
+    --brown: #57270F;
+    --orange: #DF5B26;
+    --orange-light: #F19F1F;
+  }
+  html.dark {
+    --color-surface: #0f172a;
+    --color-panel: #1e293b;
+    --color-border: #334155;
+    --color-fg: #f1f5f9;
+    --color-fg-muted: #94a3b8;
+    --color-fg-subtle: #64748b;
+    --teal-light: #0f2e29;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, system-ui, sans-serif;
+    background: var(--color-surface);
+    color: var(--color-fg);
+    transition: background .2s, color .2s;
+  }
+  a { color: var(--teal); }
+
+  /* ---------- Header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: linear-gradient(120deg, var(--teal) 0%, var(--teal-dark) 55%, var(--brown) 130%);
+    color: #fff;
+    padding: 1.1rem 1.5rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  }
+  .header-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  .mark {
+    width: 42px; height: 42px; border-radius: 50%; flex: none;
+    background: conic-gradient(from 200deg, var(--teal-bright), var(--yellow), var(--orange), var(--brown), var(--green), var(--teal-bright));
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: inset 0 0 0 7px var(--color-panel, #fff);
+  }
+  .mark::after {
+    content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--teal-dark);
+  }
+  .title-block h1 { font-size: 1.15rem; margin: 0; font-weight: 800; letter-spacing: .2px; }
+  .title-block p { margin: 2px 0 0; font-size: .82rem; opacity: .9; }
+  .header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .theme-btn {
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); color: #fff;
+    border-radius: 8px; padding: 7px 12px; font-size: .78rem; font-weight: 600; cursor: pointer;
+  }
+  .theme-btn:hover { background: rgba(255,255,255,.24); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 1.75rem 1.5rem 4rem; }
+
+  .card {
+    background: var(--color-panel); border: 1px solid var(--color-border); border-radius: 14px;
+    padding: 1.25rem 1.4rem; margin-bottom: 1.5rem;
+  }
+  .card h2 { margin-top: 0; font-size: 1.05rem; }
+  .card p.lead { color: var(--color-fg-muted); font-size: .9rem; line-height: 1.55; }
+  code {
+    background: var(--teal-light); color: var(--teal-dark); padding: 1px 6px; border-radius: 5px;
+    font-size: .83em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  html.dark code { color: var(--teal-bright); }
+
+  /* ---------- Reglas (leyenda) ---------- */
+  .reglas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 1rem; }
+  .regla-box { border: 1px solid var(--color-border); border-radius: 10px; padding: .85rem 1rem; }
+  .regla-box .nombre { font-weight: 700; font-size: .88rem; display: flex; align-items: center; gap: 6px; }
+  .regla-box p { margin: .4rem 0 0; font-size: .8rem; color: var(--color-fg-muted); line-height: 1.5; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+
+  /* ---------- Tabs ---------- */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; position: sticky; top: 78px; z-index: 10;
+    background: var(--color-surface); padding: 6px 0; }
+  .tab-btn {
+    border: 1px solid var(--color-border); background: var(--color-panel); color: var(--color-fg-muted);
+    padding: 8px 16px; border-radius: 999px; font-size: .85rem; font-weight: 600; cursor: pointer;
+  }
+  .tab-btn.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+  .tab-btn:hover:not(.active) { border-color: var(--teal); color: var(--teal); }
+
+  .meta-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 1.1rem 0 .6rem; }
+  .meta-bar h3 { margin: 0; font-size: 1rem; }
+  .search {
+    border: 1px solid var(--color-border); background: var(--color-panel); color: var(--color-fg);
+    border-radius: 8px; padding: 7px 12px; font-size: .82rem; width: 240px; font-family: inherit;
+  }
+  .search:focus { outline: 2px solid var(--teal-bright); outline-offset: 1px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-bottom: 1.6rem; }
+  thead th {
+    text-align: left; background: var(--teal-dark); color: #fff; padding: 9px 10px;
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .4px; font-weight: 700;
+  }
+  tbody td { padding: 8px 10px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+  tbody tr:nth-child(even) { background: var(--color-surface); }
+  tbody tr:hover { background: var(--teal-light); }
+  td.campo { font-weight: 600; white-space: nowrap; }
+  td.detalle { color: var(--color-fg-muted); max-width: 360px; }
+  .count-pill {
+    background: var(--teal-light); color: var(--teal-dark); border-radius: 999px; padding: 2px 10px;
+    font-size: .72rem; font-weight: 700;
+  }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+    font-size: .72rem; font-weight: 700; white-space: nowrap; margin: 1px 3px 1px 0; }
+  .b-oblig { background: #fde3d2; color: #9a3412; }
+  html.dark .b-oblig { background: #4a2414; color: #fdba8c; }
+  .b-num   { background: var(--teal-light); color: var(--teal-dark); }
+  html.dark .b-num { color: var(--teal-bright); }
+  .b-cat   { background: #fdf0c6; color: #8a5a00; }
+  html.dark .b-cat { background: #3a2e0a; color: #f2d98a; }
+  .b-txt   { background: #e7eef0; color: #44505a; }
+  html.dark .b-txt { background: #273140; color: #c6d0d8; }
+  .b-gap   { background: #ece9ea; color: #716b6e; font-style: italic; }
+  html.dark .b-gap { background: #2a2628; color: #a79fa2; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem 3rem; color: var(--color-fg-muted); font-size: .8rem; }
+  footer ul { padding-left: 1.1rem; line-height: 1.7; }
+  .no-results { padding: 1.2rem; text-align: center; color: var(--color-fg-muted); font-size: .85rem; display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="mark"></div>
+    <div class="title-block">
+      <h1>COLFLUX · Reglas de validación de datos</h1>
+      <p>Capa bronce (ETL) — motor genérico de validación por atributo, metadato y dato, por metodología</p>
+    </div>
+    <div class="header-actions">
+      <button class="theme-btn" id="themeToggle" type="button">🌙 Oscuro</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <div class="card">
+    <h2>¿Qué es este documento?</h2>
+    <p class="lead">
+      Registra, para cada atributo de las hojas <strong>Metadato</strong> y <strong>Dato</strong> de las 4
+      metodologías habilitadas hoy para carga (<strong>Flujos, Biomasa, MOM, COS</strong>), qué regla(s) de
+      validación le aplica el motor genérico de la capa bronce
+      (<code>_validar_columna</code> en <code>backend/app/api/etl/views.py</code>) cuando alguien sube un archivo
+      vía <em>/participacion</em> → <em>vista tipo Excel</em>. No reemplaza el diccionario de datos completo de
+      cada metodología (ver <code>docs/arquitectura/plantilla-metadato-dato-*.md</code>) — es su capa de
+      "¿y esto cómo se valida?", pensada para que cualquiera (no solo quien escribió el motor) entienda rápido
+      qué puede fallar en una celda y por qué.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Tipos de regla de validación</h2>
+    <p class="lead">Todo atributo cae en una o más de estas 4 reglas genéricas, sea cual sea la metodología — el
+      motor no tiene reglas especiales por metodología, solo por tipo de campo del modelo de datos.</p>
+    <div class="reglas-grid">
+      <div class="regla-box">
+        <div class="nombre"><span class="dot" style="background:#c2410c"></span>Obligatorio vacío</div>
+        <p><code>nulo_obligatorio</code> — el campo destino no admite <code>null</code>/<code>blank</code> en el
+          modelo y la celda llegó vacía. No aplica si la estrategia de nulos de la columna es "ignorar fila".</p>
+      </div>
+      <div class="regla-box">
+        <div class="nombre"><span class="dot" style="background:var(--teal)"></span>Tipo inválido</div>
+        <p><code>tipo_invalido</code> — el valor no se puede convertir al tipo del campo: número, entero, fecha
+          u hora. Ej. texto "na" en una columna numérica.</p>
+      </div>
+      <div class="regla-box">
+        <div class="nombre"><span class="dot" style="background:#8a5a00"></span>Longitud excedida</div>
+        <p><code>longitud_excedida</code> — el texto supera el <code>max_length</code> del campo (solo aplica a
+          columnas de texto corto, no a "Texto largo"/<code>TextField</code>).</p>
+      </div>
+      <div class="regla-box">
+        <div class="nombre"><span class="dot" style="background:var(--yellow-dark)"></span>Fuera de vocabulario 💡</div>
+        <p><code>fuera_de_vocabulario</code> — el valor no está entre las <em>choices</em>/catálogo del campo
+          destino. Desde diciembre 2026 (<a href="../../tasks/inprogress/T1-validacion-datos.md">T1 —
+          validación de datos</a>) el modal de corrección masiva sugiere automáticamente la opción del catálogo
+          más parecida.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="flujos">Flujos CO₂/CH₄</button>
+    <button class="tab-btn" data-tab="biomasa">Biomasa</button>
+    <button class="tab-btn" data-tab="mom">MOM</button>
+    <button class="tab-btn" data-tab="cos">COS</button>
+  </div>
+
+  <div id="panels"></div>
+
+</main>
+
+<footer>
+  <strong>Fuentes</strong>
+  <ul>
+    <li><code>docs/arquitectura/plantilla-metadato-dato-co2-camaras.md</code> — Flujos CO₂/CH₄.</li>
+    <li><code>docs/arquitectura/plantilla-metadato-dato-biomasa.md</code> — Biomasa.</li>
+    <li><code>docs/arquitectura/plantilla-metadato-dato-mom.md</code> — MOM (materia orgánica muerta).</li>
+    <li><code>docs/arquitectura/plantilla-metadato-dato-cos.md</code> — COS (carbono orgánico del suelo).</li>
+    <li><code>backend/app/api/etl/views.py</code> — <code>_validar_columna</code>, <code>_choices_de_campo</code>, <code>_sugerir_valor_catalogo</code>.</li>
+    <li><code>tasks/inprogress/T1-validacion-datos.md</code> — módulo de sugerencias de corrección (en curso).</li>
+  </ul>
+  <p>Las columnas marcadas "sin campo en el modelo" no se validan ni se cargan hoy — vienen en el Excel real de
+    la fuente pero no tienen un atributo destino todavía (quedan como backlog por metodología, ver cada
+    documento fuente). "Obligatorio" solo se marca cuando el documento fuente o una prueba real ya lo confirmó
+    explícitamente; el resto de columnas puede ser obligatorio u opcional según <code>blank</code>/<code>null</code>
+    del campo en el modelo — ante la duda, confirmar en <code>backend/app/models/</code>.</p>
+</footer>
+
+<script>
+// Códigos de regla → badge
+const REGLA = {
+  oblig: { cls: 'b-oblig', label: '⚠ Obligatorio' },
+  num:   { cls: 'b-num',   label: 'Núm. decimal' },
+  ent:   { cls: 'b-num',   label: 'Núm. entero' },
+  fec:   { cls: 'b-num',   label: 'Fecha' },
+  hor:   { cls: 'b-num',   label: 'Hora' },
+  cat:   { cls: 'b-cat',   label: '💡 Catálogo' },
+  txt:   { cls: 'b-txt',   label: 'Texto libre' },
+  gap:   { cls: 'b-gap',   label: 'Sin campo' },
+};
+
+function fila(campo, tipo, reglas, detalle) {
+  return { campo, tipo, reglas, detalle: detalle || '—' };
+}
+
+const F = fila; // alias corto
+
+const DATA = {
+  flujos: {
+    metadato: [
+      F('codigo_metadato', 'Texto', ['txt'], 'Identificador externo de la unidad de muestreo.'),
+      F('nombre_unidad_experimental', 'Texto', ['txt']),
+      F('descripcion_unidad_experimental', 'Texto largo', []),
+      F('nombre_unidad_muestreo', 'Texto', ['oblig','txt'], 'Requerido por el validador de unidad de muestreo.'),
+      F('latitud', 'Numérico (decimal)', ['num']),
+      F('longitud', 'Numérico (decimal)', ['num']),
+      F('sistema_referencia', 'Texto', ['cat'], 'EPSG:4326, EPSG:4686, EPSG:4674, Otro'),
+      F('tipo_localizacion', 'Texto', ['cat'], 'Exacta, Aproximada (vereda), Aproximada (municipio), Inferida'),
+      F('altitud_msnm', 'Numérico (decimal)', ['num']),
+      F('pendiente', 'Texto', ['cat'], 'Plano, Ondulado/variable, Valle/fondo, Pendiente suave/media/significativa/fuerte, Cresta/cima'),
+      F('topografia', 'Texto', ['cat'], 'Cresta/cima, Ladera superior/media/inferior, Valle/fondo, Plano'),
+      F('tipo_muestreo', 'Texto', ['cat'], 'Probabilístico, No probabilístico'),
+      F('tipo_unidad_muestreo', 'Texto', ['txt'], 'Catálogo abierto (FK), ej. parcela/transecto/conglomerado/plot.'),
+      F('forma_unidad_muestreo', 'Texto', ['cat'], 'Cuadrada, Rectangular, Circular'),
+      F('tamano_unidad_muestreo_cm2', 'Numérico (decimal)', ['num'], 'Calculado desde diametro_anillo, no se edita directo.'),
+      F('microtopografia', 'Texto', ['txt'], 'Catálogo abierto (FK): Hummock, Hollow, Pool, Lawns, Ditch...'),
+      F('diametro_anillo', 'Numérico (decimal)', ['num']),
+      F('pozo_nivel_freatico', 'Sí/No', ['cat'], 'Sí, No'),
+      F('tratamiento', 'Texto', ['txt']),
+      F('intervenido', 'Sí/No', ['cat'], 'Sí, No'),
+      F('propiedad_tierra', 'Texto', ['cat'], 'Pública, Privada'),
+      F('uso_actual', 'Texto', ['cat'], 'Bosque primario/secundario, Plantación forestal, Agricultura intensiva/tradicional, Pastura, Humedal natural/intervenido, Área protegida, Sistema agroforestal, Abandonado, Restauración activa'),
+      F('proteccion_legal', 'Texto largo', []),
+      F('tipo_disturbio', 'Texto', ['cat'], 'Agricultura, Cambio en cobertura del suelo, Evento hidrológico, Extremos de temperatura, Fuego, Pastoreo, Plagas y enfermedades, Sequía, Silvicultura, Sin disturbio, Tormenta o viento'),
+      F('disturbio_dominante', 'Sí/No', ['cat'], 'Sí, No'),
+      F('anios_disturbio', 'Numérico (entero)', ['ent']),
+      F('anios_desde_fin_disturbio', 'Numérico (entero)', ['ent']),
+      F('uso_suelo_IPCC', 'Texto', ['cat'], 'Mineral, Organico'),
+      F('ecosistema_IDEAM', 'Texto', ['cat'], 'Bosque, Humedal, Periglaciar, Páramo, Sabana, Turbera'),
+      F('estado_conservacion', 'Texto', ['cat'], 'Natural, Seminatural, Manejado, Plantación, Artificial/Urbano'),
+      F('cobertura_IPCC', 'Texto', ['cat'], 'Humedales, Tierras_forestales'),
+      F('cobertura_CLC', 'Texto', ['cat'], 'Catálogo jerárquico CLC, ej. 3.1.1.2 Bosque denso bajo, 4.1.2. Turberas'),
+      F('cobertura_IGBP', 'Texto', ['cat'], 'Ej. Humedales_permanentes'),
+      F('cobertura_Nombre_Local', 'Texto', ['cat'], 'Ej. Bosque Alto Andino, Paramo, Turbera'),
+      F('cobertura_vegetal_primaria', 'Texto', ['txt'], 'Catálogo abierto (FK) Vegetacion_funcional.'),
+      F('porc_cobertura_vegetal_primaria', 'Numérico (decimal)', ['num']),
+      F('cobertura_vegetal_secundaria', 'Texto', ['txt']),
+      F('porc_cobertura_vegetal_secundaria', 'Numérico (decimal)', ['num']),
+      F('cobertura_vegetal_terciaria', 'Texto', ['txt']),
+      F('porc_cobertura_vegetal_terciaria', 'Numérico (decimal)', ['num']),
+      F('distancia_drenaje', 'Numérico (decimal)', ['num']),
+      F('distancia_fuego', 'Numérico (decimal)', ['num']),
+      F('distancia_pastoreo', 'Numérico (decimal)', ['num']),
+      F('distancia_cultivo', 'Numérico (decimal)', ['num']),
+    ],
+    dato: [
+      F('codigo_metadato', 'Texto', ['txt'], 'Llave hacia la fila de Metadato.'),
+      F('analizador', 'Texto', ['txt'], 'Ej. Picarro G4301, LI-7810.'),
+      F('gas', 'Texto', ['cat'], 'CO₂, CH₄, N₂O'),
+      F('volumen_camara', 'Numérico (decimal)', ['num']),
+      F('anillo', 'Numérico (decimal)', ['num']),
+      F('fecha_toma', 'Fecha', ['fec']),
+      F('hora_toma', 'Hora', ['hor']),
+      F('momento', 'Texto', ['cat'], 'Inicio, Final'),
+      F('condicion_luz', 'Texto', ['cat'], 'Día, Noche, Noche simulada (cobija)'),
+      F('valor_flujo', 'Numérico (decimal)', ['num']),
+      F('unidad_flujo', 'Texto', ['txt']),
+      F('soil_temp', 'Numérico (decimal)', ['num'], '°C — valor "na" dispara tipo_invalido (ver T1).'),
+      F('air_temp', 'Numérico (decimal)', ['num'], '°C'),
+      F('atm_press', 'Numérico (decimal)', ['num'], 'hPa'),
+      F('relat_humid', 'Numérico (decimal)', ['num'], '%'),
+      F('dew_point', 'Numérico (decimal)', ['num'], '°C'),
+      F('water_level_cm', 'Numérico (decimal)', ['num'], 'cm, + encharcamiento / − nivel freático'),
+      F('pH', 'Numérico (decimal)', ['num']),
+    ],
+  },
+
+  biomasa: {
+    metadato: [
+      F('nombre_proyecto', 'Texto', ['txt'], 'Excluida de la hoja final (mismo criterio que Flujos) — confirmar.'),
+      F('TEAM_MEMBER_NAME', 'Texto', ['gap'], 'Sin campo en el modelo.'),
+      F('TEAM_MEMBER_EMAIL', 'Texto', ['gap'], 'Sin campo en el modelo.'),
+      F('codigo_metadatos', 'Texto', ['txt']),
+      F('region_natural', 'Texto', ['txt']),
+      F('departamento', 'Texto', ['txt']),
+      F('Municipio', 'Texto', ['txt']),
+      F('Vereda', 'Texto', ['txt']),
+      F('sitio', 'Texto', ['txt']),
+      F('Tipo de localización', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('latitud', 'Numérico (decimal)', ['num']),
+      F('longitud', 'Numérico (decimal)', ['num']),
+      F('sistema_referencia', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('altitud', 'Numérico (decimal)', ['num']),
+      F('pendiente', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('topografia', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('Ecosistema / Cobertura', 'Texto', ['cat'], 'Catálogo IDEAM, igual a ecosistema_IDEAM de Flujos.'),
+      F('cobertura_IPCC', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('cobertura_CLC', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('cobertura_IGBP', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('cobertura_nom_comun', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('Suelo IPCC', 'Texto', ['cat'], 'Mineral, Organico'),
+      F('tipo_disturbio', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('anios_disturbio', 'Numérico (entero)', ['ent']),
+      F('anios_desde_fin_disturbio', 'Numérico (entero)', ['ent']),
+      F('uso_actual', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('Estado conservación', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('proteccion_legal', 'Texto largo', []),
+      F('DOM_DIST_MGMT', 'Texto', ['gap'], '❓ sin aclarar con el equipo — no se mapea todavía (valores de ejemplo no calzan con disturbio_dominante Sí/No).'),
+      F('Tipo muestreo', 'Texto', ['cat'], 'Probabilístico, No probabilístico'),
+      F('Tipo unidad de muestreo', 'Texto', ['txt']),
+      F('Tamaño unidad de muestreo', 'Numérico (decimal)', ['num'], 'Parcela.area está en m², no cm² como decía el Excel original.'),
+      F('Forma unidad de muestreo', 'Texto', ['cat'], 'Cuadrada, Rectangular, Circular'),
+      F('Periodicidad de muestreo', 'Texto', ['gap'], 'Sin campo en el modelo — descartado también en Flujos.'),
+      F('monitoreo_biomasa_aerea', 'Sí/No', ['gap'], 'Sin campo en el modelo.'),
+      F('protocolo_biomasa_aerea', 'Texto', ['gap'], 'Sin campo en el modelo.'),
+      F('monitoreo_biomasa_subterranea', 'Sí/No', ['gap'], 'Biomasa subterránea no existe como metodología todavía.'),
+      F('protocolo_biomasa_subterranea', 'Texto', ['gap']),
+      F('monitoreo_flora', 'Sí/No', ['gap'], 'Sin campo en el modelo.'),
+      F('protocolo_flora', 'Texto', ['gap']),
+      F('monitoreo_rasgos_funcionales', 'Sí/No', ['gap'], 'Sin campo en el modelo.'),
+      F('protocolo_rasgos_funcionales', 'Texto', ['gap']),
+      F('cobertura_vegetal_terciaria', 'Texto', ['txt'], 'El Excel de Biomasa solo trae la terciaria (no primaria/secundaria).'),
+      F('porcentaje_cob_veg_ter', 'Numérico (decimal)', ['num']),
+      F('distancia_drenaje', 'Numérico (decimal)', ['num']),
+      F('distancia_fuego', 'Numérico (decimal)', ['num']),
+      F('distancia_pastoreo', 'Numérico (decimal)', ['num']),
+      F('distancia_cultivo', 'Numérico (decimal)', ['num']),
+    ],
+    dato: [
+      F('ID', 'Texto', ['txt'], 'Identificador de fila en la fuente original, no es campo propio.'),
+      F('# Unidad de Muestre', 'Texto', ['txt']),
+      F('Fecha instalación unidad de muestreo', 'Fecha', ['fec'], 'Se quitó de Flujos por pedido de Andrea Chaparro — confirmar si aplica igual acá.'),
+      F('Site', 'Texto', ['txt'], 'Nombre del grupo de parcelas.'),
+      F('Fecha (medición)', 'Fecha', ['fec']),
+      F('Prod. Biomasa (g)', 'Numérico (decimal)', ['num']),
+      F('Contenido de carbono', 'Numérico (decimal)', ['num']),
+      F('Prom_TonC_ha', 'Numérico (decimal)', ['num']),
+      F('SD_TonC_ha', 'Numérico (decimal)', ['num']),
+      F('min_TonC_ha', 'Numérico (decimal)', ['num']),
+      F('max_TonC_ha', 'Numérico (decimal)', ['num']),
+    ],
+    nota: 'La hoja "Biomasa Dato" implementada queda a nivel de parcela (MuestraBiomasa, 8 columnas de datos) — el detalle por individuo arbóreo (IndividuoArboreo, FK inversa 1:N) no está aplanado hoy porque en los datos reales de IDEAM siempre viene vacío.',
+  },
+
+  mom: {
+    metadato: [
+      F('nombre_proyecto', 'Texto', ['txt'], 'Excluida de mom_metadato, mismo criterio que Flujos/Biomasa.'),
+      F('TEAM_MEMBER_NAME', 'Texto', ['gap']),
+      F('TEAM_MEMBER_EMAIL', 'Texto', ['gap']),
+      F('codigo_metadatos', 'Texto', ['txt'], 'Llave hacia "BD MOM" (ID).'),
+      F('region_natural', 'Texto', ['txt']),
+      F('departamento', 'Texto', ['txt']),
+      F('Municipio', 'Texto', ['txt']),
+      F('Vereda', 'Texto', ['txt']),
+      F('sitio', 'Texto', ['txt'], 'Llave hacia "BD MOM" (Site).'),
+      F('Tipo de localización', 'Texto', ['cat'], 'Mismo catálogo que Flujos.'),
+      F('latitud', 'Numérico (decimal)', ['num']),
+      F('longitud', 'Numérico (decimal)', ['num']),
+      F('sistema_referencia', 'Texto', ['cat']),
+      F('altitud', 'Numérico (decimal)', ['num']),
+      F('pendiente', 'Texto', ['cat']),
+      F('topografia', 'Texto', ['cat']),
+      F('Ecosistema / Cobertura', 'Texto', ['cat'], 'Columna ambigua en el Excel original — necesita desambiguar ecosistema vs. cobertura antes de mapear.'),
+      F('cobertura_IPCC', 'Texto', ['cat']),
+      F('cobertura_CLC', 'Texto', ['cat']),
+      F('cobertura_IGBP', 'Texto', ['cat']),
+      F('cobertura_nom_comun', 'Texto', ['cat']),
+      F('Suelo IPCC', 'Texto', ['cat'], 'Mineral, Organico'),
+      F('tipo_disturbio', 'Texto', ['cat']),
+      F('anios_disturbio', 'Numérico (entero)', ['ent']),
+      F('anios_desde_fin_disturbio', 'Numérico (entero)', ['ent']),
+      F('uso_actual', 'Texto', ['cat']),
+      F('Estado conservación', 'Texto', ['cat']),
+      F('proteccion_legal', 'Texto largo', []),
+      F('DOM_DIST_MGMT', 'Sí/No', ['cat'], 'Sí, No — confirmado: mismo atributo que disturbio_dominante de Flujos.'),
+      F('Tipo muestreo', 'Texto', ['cat'], 'Probabilístico, No probabilístico'),
+      F('Tipo unidad de muestreo', 'Texto', ['txt']),
+      F('Tamaño unidad de muestreo', 'Numérico (decimal)', ['num'], 'Ojo: el Excel dice "cm2" pero Parcela.area está en m² — a confirmar si hace falta conversión.'),
+      F('Forma unidad de muestreo', 'Texto', ['cat'], 'Cuadrada, Rectangular, Circular'),
+      F('Periodicidad de muestreo', 'Texto', ['gap'], 'Mismo gap que Flujos/Biomasa — excluida de mom_metadato.'),
+      F('monitoreo_biomasa_aerea', 'Sí/No', ['cat'], 'Sí, No'),
+      F('protocolo_biomasa_aerea', 'Texto', ['cat'], 'Alometría destructiva, Alometría no destructiva, LiDAR terrestre, LiDAR aerotransportado'),
+      F('monitoreo_biomasa_subterranea', 'Sí/No', ['cat'], 'Sí, No'),
+      F('protocolo_biomasa_subterranea', 'Texto', ['txt']),
+      F('monitoreo_flora', 'Sí/No', ['cat'], 'Sí, No'),
+      F('protocolo_flora', 'Texto', ['txt']),
+      F('monitoreo_rasgos_funcionales', 'Sí/No', ['cat'], 'Sí, No'),
+      F('protocolo_rasgos_funcionales', 'Texto', ['txt']),
+      F('cobertura_vegetal_primaria', 'Texto', ['txt'], 'Agregada por paralelismo con Flujos — no viene en el Excel original de MOM.'),
+      F('porcentaje_cob_veg_prim', 'Numérico (decimal)', ['num']),
+      F('cobertura_vegetal_secundaria', 'Texto', ['txt'], 'Idem — agregada por paralelismo.'),
+      F('porcentaje_cob_veg_sec', 'Numérico (decimal)', ['num']),
+      F('cobertura_vegetal_terciaria', 'Texto', ['txt'], 'Única de las 3 que sí trae el Excel original de MOM.'),
+      F('porcentaje_cob_veg_ter', 'Numérico (decimal)', ['num']),
+      F('distancia_drenaje', 'Numérico (decimal)', ['num']),
+      F('distancia_fuego', 'Numérico (decimal)', ['num']),
+      F('distancia_pastoreo', 'Numérico (decimal)', ['num']),
+      F('distancia_cultivo', 'Numérico (decimal)', ['num']),
+    ],
+    dato: [
+      F('ID', 'Texto', ['txt'], 'Llave hacia "Metadatos MOM" (codigo_metadatos).'),
+      F('# Unidad de Muestre', 'Texto', ['txt']),
+      F('Fecha instalación unidad de muestreo', 'Fecha', ['fec']),
+      F('Site', 'Texto', ['txt'], 'Llave hacia "Metadatos MOM" (sitio).'),
+      F('Contenido de Carbono MOM valor reportado', 'Numérico (decimal)', ['num']),
+      F('Contenido de Carbono en MOM total (tC/ha)', 'Numérico (decimal)', ['num']),
+      F('Medida de error MOM (SD;EE;U%)', 'Texto', ['txt']),
+      F('Carbono AMP_TM (tC/ha)', 'Numérico (decimal)', ['num'], 'Árboles muertos en pie + tocones muertos.'),
+      F('Medida de error AMP_TM', 'Texto', ['txt']),
+      F('Carbono DFM (tC/ha)', 'Numérico (decimal)', ['num'], 'Detritos finos de madera.'),
+      F('Medida de error DFM', 'Texto', ['txt']),
+      F('Carbono DGM (tC/ha)', 'Numérico (decimal)', ['num'], 'Detritos gruesos de madera.'),
+      F('Medida de error DGM', 'Texto', ['txt']),
+      F('Carbono Hojarasca (g/m2)', 'Numérico (decimal)', ['num']),
+      F('Carbono Hojarasca (tC/ha)', 'Numérico (decimal)', ['num']),
+      F('Medida de error Hojarasca', 'Texto', ['txt']),
+      F('Metodología Muestreo MOM', 'Texto', ['txt']),
+      F('Metodología Muestreo DFM-DGM', 'Texto', ['txt']),
+      F('Metodología Tamaño', 'Texto', ['txt']),
+      F('Metodología AMP y TO', 'Texto', ['txt']),
+      F('Metodología Hojarasca', 'Texto', ['txt']),
+    ],
+  },
+
+  cos: {
+    metadato: [
+      F('nombre_proyecto', 'Texto', ['txt'], 'Excluido, misma decisión que Flujos/Biomasa.'),
+      F('TEAM_MEMBER_NAME', 'Texto', ['gap'], 'No va como columna de Metadato — vive en la hoja "Responsables".'),
+      F('TEAM_MEMBER_EMAIL', 'Texto', ['gap'], 'Idem.'),
+      F('codigo_metadatos', 'Texto', ['txt']),
+      F('region_natural', 'Texto', ['txt']),
+      F('departamento', 'Texto', ['txt']),
+      F('Municipio', 'Texto', ['txt']),
+      F('Vereda', 'Texto', ['txt'], 'Decisión 2026-11-24: por ahora no se sube (Sitio.vereda queda sin resolver).'),
+      F('sitio', 'Texto', ['txt']),
+      F('Tipo de localización', 'Texto', ['cat'], 'Ojo: la choice real es "exacta", no la etiqueta humana "Localización exacta".'),
+      F('latitud', 'Numérico (decimal)', ['num']),
+      F('longitud', 'Numérico (decimal)', ['num']),
+      F('sistema_referencia', 'Texto', ['cat'], 'Ojo: choice real EPSG_4326 (guion bajo), no "EPSG:4326".'),
+      F('altitud', 'Numérico (decimal)', ['num']),
+      F('pendiente', 'Texto', ['cat'], 'Vacío en las 52 filas reales de IDEAM.'),
+      F('topografia', 'Texto', ['cat'], 'Idem, vacío en los datos reales.'),
+      F('Ecosistema / Cobertura', 'Texto', ['cat'], 'Se marcó blank=True (2026-11-24): vacío en los 50 registros reales de IDEAM.'),
+      F('cobertura_IPCC', 'Texto', ['cat']),
+      F('cobertura_CLC', 'Texto', ['cat']),
+      F('cobertura_IGBP', 'Texto', ['cat']),
+      F('cobertura_nom_comun', 'Texto', ['cat']),
+      F('Suelo IPCC', 'Texto', ['cat'], 'Mineral, Organico — fuente única de verdad (reemplaza tipo_de_suelo, deprecado).'),
+      F('tipo_disturbio', 'Texto', ['cat']),
+      F('anios_disturbio', 'Numérico (entero)', ['ent']),
+      F('anios_desde_fin_disturbio', 'Numérico (entero)', ['ent']),
+      F('uso_actual', 'Texto', ['cat']),
+      F('Estado conservación', 'Texto', ['cat']),
+      F('proteccion_legal', 'Texto largo', []),
+      F('DOM_DIST_MGMT', 'Texto', ['cat'], 'Vocabulario BADM/AmeriFlux (11 valores) — se marcó blank=True (2026-11-24), vacío en los datos reales.'),
+      F('Compartimentos', 'Texto', ['cat'], 'Para COS: "Carbono orgánico del suelo".'),
+      F('profundidad_perfil', 'Numérico (decimal)', ['num'], 'cm'),
+      F('intervalos_perfil', 'Numérico (decimal)', ['num'], 'cm'),
+      F('monitoreo_macrofosiles', 'Sí/No', ['cat']),
+      F('protocolo_macrofosiles', 'Texto', ['txt']),
+      F('monitoreo_datacion', 'Sí/No', ['cat']),
+      F('protocolo_datacion', 'Texto', ['txt']),
+      F('monitoreo_densidad_aparente', 'Sí/No', ['cat']),
+      F('protocolo_densidad_aparente', 'Texto', ['txt']),
+      F('monitoreo_COS', 'Sí/No', ['cat']),
+      F('protocolo_cos', 'Texto', ['cat'], 'Combustión seca, Pérdida por ignición (LOI), Oxidación húmeda (Walkley-Black)'),
+      F('nombre_unidad_muestreo', 'Texto', ['oblig','txt'], 'Agregado tras prueba real 2026-11-24 — exigido siempre por el validador de unidad de muestreo.'),
+      F('tipo_unidad_muestreo', 'Texto', ['oblig','txt'], 'UnidadMuestreo.tipo es obligatorio en el modelo.'),
+      F('nombre_unidad_experimental', 'Texto', ['oblig','txt'], 'UnidadMuestreo.unidad_experimental es obligatorio en el modelo.'),
+    ],
+    dato: [
+      F('ID', 'Texto', ['txt'], 'Llave hacia la fila de Metadato.'),
+      F('No. unidad de muestreo', 'Numérico (entero)', ['ent'], 'Hoy no se persiste (bug ya resuelto, ver plantilla-metadato-dato-cos.md).'),
+      F('Volumen del barreno', 'Texto/numérico', ['txt'], 'Siempre vacío en los datos reales.'),
+      F('Profundidad cm', 'Texto (rango)', ['txt'], 'Ej. "0-10" — requiere parseo a profundidad_desde_cm/hasta_cm, no es 1:1.'),
+      F('Densidad Aparente g/cm3', 'Numérico (decimal)', ['num']),
+      F('% carbono', 'Numérico (decimal)', ['num']),
+      F('SOIL_CHEM_C_ORG', 'Numérico (decimal)', ['num'], 'Siempre vacío en los datos reales.'),
+      F('Medida de error COS (SD;EE;U%)', 'Texto', ['txt']),
+      F('Metodología Tipo de muestreo', 'Texto', ['txt']),
+      F('Metodología Distancia (m)', 'Numérico (decimal)', ['num']),
+      F('Metodología Azimut (°)', 'Numérico (decimal)', ['num']),
+      F('Metodología Métodos de análisis', 'Texto', ['txt']),
+    ],
+    nota: '"Fecha instalación unidad de muestreo" se quitó de la hoja Dato (decisión de la usuaria, 2026-11-19): en los datos reales el valor cambia entre intervalos de profundidad de la misma unidad, así que no puede ser fecha de instalación — es en realidad la fecha de la toma.',
+  },
+};
+
+const METODOLOGIA_LABEL = { flujos: 'Flujos CO₂/CH₄', biomasa: 'Biomasa', mom: 'MOM', cos: 'COS' };
+
+function badgesHtml(codigos) {
+  if (!codigos.length) return '<span class="badge b-txt">Sin regla de tipo</span>';
+  return codigos.map(c => `<span class="badge ${REGLA[c].cls}">${REGLA[c].label}</span>`).join('');
+}
+
+function tablaHtml(filas, titulo) {
+  const filasHtml = filas.map(f => `
+    <tr data-campo="${f.campo.toLowerCase()}">
+      <td class="campo">${f.campo}</td>
+      <td>${f.tipo}</td>
+      <td>${badgesHtml(f.reglas)}</td>
+      <td class="detalle">${f.detalle}</td>
+    </tr>`).join('');
+  return `
+    <div class="meta-bar">
+      <h3>${titulo} <span class="count-pill">${filas.length} atributos</span></h3>
+      <input type="text" class="search" placeholder="Filtrar atributo…" data-target="${titulo}">
+    </div>
+    <table data-table="${titulo}">
+      <thead><tr><th>Atributo</th><th>Tipo de dato</th><th>Regla(s) de validación</th><th>Detalle / valores permitidos</th></tr></thead>
+      <tbody>${filasHtml}</tbody>
+    </table>
+    <p class="no-results" data-noresults="${titulo}">Sin coincidencias.</p>`;
+}
+
+function panelHtml(key) {
+  const d = DATA[key];
+  const notaHtml = d.nota ? `<p class="lead" style="margin-top:-.4rem">${d.nota}</p>` : '';
+  return `
+    <div class="card panel ${key === 'flujos' ? 'active' : ''}" data-panel="${key}">
+      <h2>${METODOLOGIA_LABEL[key]}</h2>
+      ${tablaHtml(d.metadato, `${METODOLOGIA_LABEL[key]} · Metadato`)}
+      ${notaHtml}
+      ${tablaHtml(d.dato, `${METODOLOGIA_LABEL[key]} · Dato`)}
+    </div>`;
+}
+
+document.getElementById('panels').innerHTML = Object.keys(DATA).map(panelHtml).join('');
+
+// Tabs
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.panel[data-panel="${btn.dataset.tab}"]`).classList.add('active');
+});
+
+// Filtro por tabla
+document.getElementById('panels').addEventListener('input', (e) => {
+  if (!e.target.classList.contains('search')) return;
+  const target = e.target.dataset.target;
+  const q = e.target.value.trim().toLowerCase();
+  const tabla = document.querySelector(`table[data-table="${CSS.escape(target)}"]`);
+  const noRes = document.querySelector(`[data-noresults="${CSS.escape(target)}"]`);
+  let visibles = 0;
+  tabla.querySelectorAll('tbody tr').forEach(tr => {
+    const match = tr.dataset.campo.includes(q);
+    tr.style.display = match ? '' : 'none';
+    if (match) visibles++;
+  });
+  noRes.style.display = visibles === 0 ? 'block' : 'none';
+});
+
+// Tema oscuro/claro, persistido
+const root = document.documentElement;
+const themeBtn = document.getElementById('themeToggle');
+function aplicarTema(dark) {
+  root.classList.toggle('dark', dark);
+  themeBtn.textContent = dark ? '☀️ Claro' : '🌙 Oscuro';
+}
+const prefDark = localStorage.getItem('colflux-validacion-theme') === 'dark'
+  || (localStorage.getItem('colflux-validacion-theme') === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
+aplicarTema(prefDark);
+themeBtn.addEventListener('click', () => {
+  const dark = !root.classList.contains('dark');
+  aplicarTema(dark);
+  localStorage.setItem('colflux-validacion-theme', dark ? 'dark' : 'light');
+});
+</script>
+</body>
+</html>
